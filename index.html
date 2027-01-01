@@ -1,43 +1,170 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DracoMint</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DracoMint Çiftliği</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding: 32px; }
-    .card { max-width: 420px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 16px; }
-    button { width: 100%; padding: 14px; font-size: 16px; border: 0; border-radius: 12px; background: #10b981; color: #052e16; font-weight: 700; margin-top: 12px; }
-    .bar { height: 12px; background: #334155; border-radius: 999px; overflow: hidden; margin: 12px 0; }
-    .fill { height: 100%; background: #34d399; width: 50%; }
+    body { font-family: system-ui, sans-serif; background:#0f1218; color:#eef2f7; margin:0; padding:16px; }
+    .card { background:#181d27; border:1px solid #2a3242; border-radius:14px; padding:14px; margin-bottom:12px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+    button { background:#3b82f6; color:#fff; border:0; border-radius:10px; padding:10px 14px; font-weight:600; cursor:pointer; }
+    button.secondary { background:#273042; }
+    input { width:100%; box-sizing:border-box; padding:10px; border-radius:10px; border:1px solid #364157; background:#0f1218; color:#fff; margin-top:6px; }
+    .muted { color:#9aa6b8; font-size:13px; }
+    .ok { color:#34d399; } .err { color:#f87171; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>🐉 DracoMint</h1>
-    <p>Skor: <strong id="score">0</strong></p>
-    <p>Enerji: <strong id="energy">50</strong>/100</p>
-    <div class="bar"><div class="fill" id="bar"></div></div>
-    <button onclick="feed()">Ejderhayı Besle (+10 Skor, -10 Enerji)</button>
-    <button onclick="rest()" style="background:#38bdf8;color:#082f49;">Dinlen (+25 Enerji)</button>
+    <div class="row">
+      <div><strong>Bakiye:</strong> <span id="balance">1000</span> DC</div>
+      <div><strong>Saatlik:</strong> <span id="hourly">0</span> DC/saat</div>
+    </div>
+    <p class="muted" id="status">Hazır.</p>
   </div>
+
+  <div class="card">
+    <h3>Ejderha Çiftliği</h3>
+    <div id="shop" class="row"></div>
+    <div style="margin-top:10px;">
+      <button class="secondary" onclick="claimHourly()">Saatlik Üretimi Topla</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Şans Çarkı &amp; Ödüller</h3>
+    <div class="row">
+      <button onclick="spinWheel()">Çarkı Çevir (24s)</button>
+      <button class="secondary" onclick="claimDaily()">Günlük Ödül (+250 DC)</button>
+    </div>
+    <p class="muted" id="wheelResult">Çark sonucu burada görünür.</p>
+  </div>
+
+  <div class="card">
+    <h3>USDT (TRC20) Çekim Paneli</h3>
+    <label class="muted">Çekilecek DC Miktarı (1000 DC = 1 USDT)</label>
+    <input id="dcAmount" type="number" min="1000" step="100" value="1000" oninput="calcUsdt()" />
+    <p>Tahmini Tutar: <strong id="usdtOut">1.00 USDT</strong></p>
+
+    <label class="muted">TRC20 Cüzdan Adresi</label>
+    <input id="trc20" type="text" placeholder="T..." oninput="validateTrc20()" />
+    <p class="muted" id="addrMsg">TRC20 adresi 'T' ile başlar ve 34 karakterdir.</p>
+
+    <button onclick="requestWithdraw()">Çekim Talebi Oluştur</button>
+  </div>
+
   <script>
-    let score = 0, energy = 50;
+    const RATE = 1000; // 1000 DC = 1 USDT
+    const DRAGONS = [
+      { id: "common", name: "Kıvılcım (Common)", cost: 500, rate: 25 },
+      { id: "rare", name: "Buz Kanat (Rare)", cost: 2000, rate: 110 },
+      { id: "epic", name: "Fırtına (Epic)", cost: 7500, rate: 450 }
+    ];
+
+    const state = JSON.parse(localStorage.getItem("draco_state") || "null") || {
+      balance: 1000, owned: {}, lastCollect: Date.now(), lastSpin: 0, lastDaily: 0
+    };
+
+    function save() {
+      localStorage.setItem("draco_state", JSON.stringify(state));
+      render();
+    }
+
+    function hourlyRate() {
+      return DRAGONS.reduce((sum, d) => sum + (state.owned[d.id] || 0) * d.rate, 0);
+    }
+
+    function buyDragon(id) {
+      const d = DRAGONS.find(x => x.id === id);
+      if (state.balance < d.cost) return setStatus("Yetersiz DC.", true);
+      state.balance -= d.cost;
+      state.owned[id] = (state.owned[id] || 0) + 1;
+      setStatus(`${d.name} çiftliğe eklendi.`);
+      save();
+    }
+
+    function claimHourly() {
+      const hours = Math.floor((Date.now() - state.lastCollect) / 3600000);
+      if (hours <= 0) return setStatus("Henüz 1 saat dolmadı.", true);
+      const gain = hours * hourlyRate();
+      state.balance += gain;
+      state.lastCollect += hours * 3600000;
+      setStatus(`${gain} DC toplandı (${hours} saat).`);
+      save();
+    }
+
+    function spinWheel() {
+      const now = Date.now();
+      if (now - state.lastSpin < 86400000) return setStatus("Çark 24 saatte bir çevrilir.", true);
+      state.lastSpin = now;
+      const prizes = [
+        { label: "100 DC", dc: 100 },
+        { label: "300 DC", dc: 300 },
+        { label: "500 DC", dc: 500 },
+        { label: "Boş (Şansını dene)", dc: 0 }
+      ];
+      const pick = prizes[Math.floor(Math.random() * prizes.length)];
+      state.balance += pick.dc;
+      document.getElementById("wheelResult").textContent = `Çark: ${pick.label}`;
+      save();
+    }
+
+    function claimDaily() {
+      const now = Date.now();
+      if (now - state.lastDaily < 86400000) return setStatus("Günlük ödül zaten alındı.", true);
+      state.lastDaily = now;
+      state.balance += 250;
+      setStatus("Günlük ödül eklendi (+250 DC).");
+      save();
+    }
+
+    function calcUsdt() {
+      const dc = Math.max(0, Number(document.getElementById("dcAmount").value || 0));
+      document.getElementById("usdtOut").textContent = `${(dc / RATE).toFixed(2)} USDT`;
+    }
+
+    function validateTrc20() {
+      const addr = document.getElementById("trc20").value.trim();
+      const valid = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr);
+      const el = document.getElementById("addrMsg");
+      el.textContent = valid ? "Geçerli TRC20 formatı." : "Geçersiz TRC20 adresi (T ile başlayan 34 karakter olmalı).";
+      el.className = valid ? "ok" : "err";
+      return valid;
+    }
+
+    function requestWithdraw() {
+      const dc = Number(document.getElementById("dcAmount").value || 0);
+      if (!validateTrc20()) return setStatus("Önce geçerli TRC20 adresi gir.", true);
+      if (dc < 1000 || dc > state.balance) return setStatus("En az 1000 DC ve yeterli bakiye gerekli.", true);
+      // Gerçek çekimde buradan Render backend'e Telegram initData ile POST atılır.
+      state.balance -= dc;
+      setStatus(`Talep kaydedildi: ${(dc / RATE).toFixed(2)} USDT (onay bekliyor).`);
+      save();
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = isErr ? "err" : "ok";
+    }
+
     function render() {
-      document.getElementById("score").textContent = score;
-      document.getElementById("energy").textContent = energy;
-      document.getElementById("bar").style.width = energy + "%";
+      document.getElementById("balance").textContent = state.balance;
+      document.getElementById("hourly").textContent = hourlyRate();
+      const shop = document.getElementById("shop");
+      shop.innerHTML = "";
+      DRAGONS.forEach(d => {
+        const cnt = state.owned[d.id] || 0;
+        const btn = document.createElement("button");
+        btn.textContent = `${d.name} (${d.cost} DC | x${cnt})`;
+        btn.onclick = () => buyDragon(d.id);
+        shop.appendChild(btn);
+      });
+      calcUsdt();
     }
-    function feed() {
-      if (energy < 10) return;
-      energy -= 10;
-      score += 10;
-      render();
-    }
-    function rest() {
-      energy = Math.min(100, energy + 25);
-      render();
-    }
+
+    render();
   </script>
 </body>
 </html>
