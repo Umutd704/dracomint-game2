@@ -4,41 +4,45 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>DracoMint Çiftliği</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; background:#0f1218; color:#eef2f7; margin:0; padding:16px; }
     .card { background:#181d27; border:1px solid #2a3242; border-radius:14px; padding:14px; margin-bottom:12px; }
     .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
-    button { background:#3b82f6; color:#fff; border:0; border-radius:10px; padding:10px 14px; font-weight:600; cursor:pointer; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    button { background:#3b82f6; color:#fff; border:0; border-radius:10px; padding:10px 12px; font-weight:600; cursor:pointer; }
     button.secondary { background:#273042; }
-    input { width:100%; box-sizing:border-box; padding:10px; border-radius:10px; border:1px solid #364157; background:#0f1218; color:#fff; margin-top:6px; }
+    button:disabled { opacity:0.55; cursor:not-allowed; }
+    input { width:100%; box-sizing:border-box; padding:10px; border-radius:10px; border:1px solid #364157; background:#0f1218; color:#fff; margin-top:6px; margin-bottom:8px; }
     .muted { color:#9aa6b8; font-size:13px; }
     .ok { color:#34d399; } .err { color:#f87171; }
+    .tx { border-top:1px solid #263042; padding-top:8px; margin-top:8px; font-size:13px; }
   </style>
 </head>
 <body>
   <div class="card">
     <div class="row">
-      <div><strong>Bakiye:</strong> <span id="balance">1000</span> DC</div>
-      <div><strong>Saatlik:</strong> <span id="hourly">0</span> DC/saat</div>
+      <div><strong>Bakiye:</strong> <span id="balance">-</span> DC</div>
+      <div><strong>Saatlik:</strong> <span id="hourly">-</span> DC/saat</div>
     </div>
-    <p class="muted" id="status">Hazır.</p>
+    <p class="muted" id="status">Sunucuya bağlanıyor...</p>
   </div>
 
   <div class="card">
     <h3>Ejderha Çiftliği</h3>
-    <div id="shop" class="row"></div>
+    <div id="shop" class="grid"></div>
     <div style="margin-top:10px;">
-      <button class="secondary" onclick="claimHourly()">Saatlik Üretimi Topla</button>
+      <button class="secondary" id="claimBtn" onclick="claimHourly()">Saatlik Üretimi Topla</button>
     </div>
   </div>
 
   <div class="card">
-    <h3>Şans Çarkı &amp; Ödüller</h3>
+    <h3>Şans Çarkı</h3>
     <div class="row">
-      <button onclick="spinWheel()">Çarkı Çevir (24s)</button>
-      <button class="secondary" onclick="claimDaily()">Günlük Ödül (+250 DC)</button>
+      <button id="spinBtn" onclick="spinWheel()">Çarkı Çevir (24s)</button>
+      <span class="muted" id="spinInfo">-</span>
     </div>
-    <p class="muted" id="wheelResult">Çark sonucu burada görünür.</p>
+    <p class="muted" id="wheelResult">Çark sonucu sunucuda işlenir.</p>
   </div>
 
   <div class="card">
@@ -51,72 +55,54 @@
     <input id="trc20" type="text" placeholder="T..." oninput="validateTrc20()" />
     <p class="muted" id="addrMsg">TRC20 adresi 'T' ile başlar ve 34 karakterdir.</p>
 
-    <button onclick="requestWithdraw()">Çekim Talebi Oluştur</button>
+    <button id="withdrawBtn" onclick="requestWithdraw()">Çekim Talebi Oluştur</button>
+    <div id="withdrawals"></div>
   </div>
 
   <script>
-    const RATE = 1000; // 1000 DC = 1 USDT
+    const API_BASE = "https://dracomint-bot.onrender.com";
+    const RATE = 1000;
     const DRAGONS = [
       { id: "common", name: "Kıvılcım (Common)", cost: 500, rate: 25 },
       { id: "rare", name: "Buz Kanat (Rare)", cost: 2000, rate: 110 },
-      { id: "epic", name: "Fırtına (Epic)", cost: 7500, rate: 450 }
+      { id: "epic", name: "Fırtına (Epic)", cost: 7500, rate: 450 },
+      { id: "legendary", name: "Kadim Draco (Legendary)", cost: 25000, rate: 1650 }
     ];
 
-    const state = JSON.parse(localStorage.getItem("draco_state") || "null") || {
-      balance: 1000, owned: {}, lastCollect: Date.now(), lastSpin: 0, lastDaily: 0
-    };
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+    const initData = (tg && tg.initData) || "";
 
-    function save() {
-      localStorage.setItem("draco_state", JSON.stringify(state));
-      render();
+    let state = { balance: 0, hourly: 0, owned: {}, last_spin: 0, withdrawals: [] };
+    let busy = false;
+
+    async function api(path, method = "GET", body = null) {
+      if (!initData) {
+        throw new Error("Telegram initData bulunamadı. Oyunu Telegram içinden aç.");
+      }
+      const opts = {
+        method,
+        headers: {
+          "Content-Type": "application/json",
+          "X-Telegram-Init-Data": initData
+        }
+      };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(`${API_BASE}${path}`, opts);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP_${res.status}`);
+      }
+      return data;
     }
 
-    function hourlyRate() {
-      return DRAGONS.reduce((sum, d) => sum + (state.owned[d.id] || 0) * d.rate, 0);
-    }
-
-    function buyDragon(id) {
-      const d = DRAGONS.find(x => x.id === id);
-      if (state.balance < d.cost) return setStatus("Yetersiz DC.", true);
-      state.balance -= d.cost;
-      state.owned[id] = (state.owned[id] || 0) + 1;
-      setStatus(`${d.name} çiftliğe eklendi.`);
-      save();
-    }
-
-    function claimHourly() {
-      const hours = Math.floor((Date.now() - state.lastCollect) / 3600000);
-      if (hours <= 0) return setStatus("Henüz 1 saat dolmadı.", true);
-      const gain = hours * hourlyRate();
-      state.balance += gain;
-      state.lastCollect += hours * 3600000;
-      setStatus(`${gain} DC toplandı (${hours} saat).`);
-      save();
-    }
-
-    function spinWheel() {
-      const now = Date.now();
-      if (now - state.lastSpin < 86400000) return setStatus("Çark 24 saatte bir çevrilir.", true);
-      state.lastSpin = now;
-      const prizes = [
-        { label: "100 DC", dc: 100 },
-        { label: "300 DC", dc: 300 },
-        { label: "500 DC", dc: 500 },
-        { label: "Boş (Şansını dene)", dc: 0 }
-      ];
-      const pick = prizes[Math.floor(Math.random() * prizes.length)];
-      state.balance += pick.dc;
-      document.getElementById("wheelResult").textContent = `Çark: ${pick.label}`;
-      save();
-    }
-
-    function claimDaily() {
-      const now = Date.now();
-      if (now - state.lastDaily < 86400000) return setStatus("Günlük ödül zaten alındı.", true);
-      state.lastDaily = now;
-      state.balance += 250;
-      setStatus("Günlük ödül eklendi (+250 DC).");
-      save();
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = isErr ? "err" : "ok";
     }
 
     function calcUsdt() {
@@ -133,38 +119,89 @@
       return valid;
     }
 
-    function requestWithdraw() {
-      const dc = Number(document.getElementById("dcAmount").value || 0);
-      if (!validateTrc20()) return setStatus("Önce geçerli TRC20 adresi gir.", true);
-      if (dc < 1000 || dc > state.balance) return setStatus("En az 1000 DC ve yeterli bakiye gerekli.", true);
-      // Gerçek çekimde buradan Render backend'e Telegram initData ile POST atılır.
-      state.balance -= dc;
-      setStatus(`Talep kaydedildi: ${(dc / RATE).toFixed(2)} USDT (onay bekliyor).`);
-      save();
+    async function runAction(fn, okMsg) {
+      if (busy) return;
+      busy = true;
+      setBusy(true);
+      try {
+        state = await fn();
+        render();
+        if (okMsg) setStatus(okMsg);
+      } catch (err) {
+        setStatus(`Hata: ${err.message}`, true);
+      } finally {
+        busy = false;
+        setBusy(false);
+      }
     }
 
-    function setStatus(msg, isErr = false) {
-      const el = document.getElementById("status");
-      el.textContent = msg;
-      el.className = isErr ? "err" : "ok";
+    function setBusy(disabled) {
+      for (const id of ["claimBtn", "spinBtn", "withdrawBtn"]) {
+        document.getElementById(id).disabled = disabled;
+      }
+      document.querySelectorAll("#shop button").forEach(b => (b.disabled = disabled));
+    }
+
+    function buyDragon(id) {
+      runAction(() => api("/api/buy", "POST", { dragon_id: id }), "Ejderha satın alındı.");
+    }
+
+    function claimHourly() {
+      runAction(() => api("/api/claim", "POST", {}), "Saatlik üretim toplandı.");
+    }
+
+    function spinWheel() {
+      const prevBal = state.balance;
+      runAction(async () => {
+        const next = await api("/api/spin", "POST", {});
+        const diff = next.balance - prevBal;
+        document.getElementById("wheelResult").textContent =
+          diff > 0 ? `Çark sonucu: +${diff} DC` : "Çark sonucu: Boş (tekrar dene)";
+        return next;
+      }, "Çark işlendi.");
+    }
+
+    function requestWithdraw() {
+      const dc = Number(document.getElementById("dcAmount").value || 0);
+      const addr = document.getElementById("trc20").value.trim();
+      if (!validateTrc20()) return setStatus("Önce geçerli TRC20 adresi gir.", true);
+      if (dc < 1000) return setStatus("Minimum çekim 1000 DC.", true);
+      runAction(
+        () => api("/api/withdraw", "POST", { dc_amount: dc, trc20_address: addr }),
+        "Çekim talebi kuyruğa eklendi (pending)."
+      );
     }
 
     function render() {
       document.getElementById("balance").textContent = state.balance;
-      document.getElementById("hourly").textContent = hourlyRate();
+      document.getElementById("hourly").textContent = state.hourly;
+
       const shop = document.getElementById("shop");
       shop.innerHTML = "";
       DRAGONS.forEach(d => {
-        const cnt = state.owned[d.id] || 0;
+        const cnt = (state.owned && state.owned[d.id]) || 0;
         const btn = document.createElement("button");
         btn.textContent = `${d.name} (${d.cost} DC | x${cnt})`;
         btn.onclick = () => buyDragon(d.id);
         shop.appendChild(btn);
       });
+
+      const nowSec = Math.floor(Date.now() / 1000);
+      const rem = Math.max(0, 86400 - (nowSec - (state.last_spin || 0)));
+      document.getElementById("spinInfo").textContent =
+        rem > 0 ? `${Math.ceil(rem / 3600)}s kaldı` : "Hazır";
+
+      const txBox = document.getElementById("withdrawals");
+      const list = state.withdrawals || [];
+      txBox.innerHTML = list.length
+        ? list.map(w => `<div class="tx">#${w.id} • ${w.dc_amount} DC (${w.usdt_amount} USDT) • <strong>${w.status}</strong></div>`).join("")
+        : `<p class="muted" style="margin-top:8px;">Henüz çekim talebi yok.</p>`;
+
       calcUsdt();
     }
 
     render();
+    runAction(() => api("/api/state"), "Senkronize edildi.");
   </script>
 </body>
 </html>
