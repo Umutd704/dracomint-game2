@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DracoMint</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; text-align: center; padding: 32px; }
+    .card { max-width: 420px; margin: 0 auto; background: #1e293b; padding: 24px; border-radius: 16px; }
+    button { width: 100%; padding: 14px; font-size: 16px; border: 0; border-radius: 12px; background: #10b981; color: #052e16; font-weight: 700; margin-top: 12px; }
+    .bar { height: 12px; background: #334155; border-radius: 999px; overflow: hidden; margin: 12px 0; }
+    .fill { height: 100%; background: #34d399; width: 50%; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🐉 DracoMint</h1>
+    <p>Skor: <strong id="score">0</strong></p>
+    <p>Enerji: <strong id="energy">50</strong>/100</p>
+    <div class="bar"><div class="fill" id="bar"></div></div>
+    <button onclick="feed()">Ejderhayı Besle (+10 Skor, -10 Enerji)</button>
+    <button onclick="rest()" style="background:#38bdf8;color:#082f49;">Dinlen (+25 Enerji)</button>
+  </div>
+  <script>
+    let score = 0, energy = 50;
+    function render() {
+      document.getElementById("score").textContent = score;
+      document.getElementById("energy").textContent = energy;
+      document.getElementById("bar").style.width = energy + "%";
+    }
+    function feed() {
+      if (energy < 10) return;
+      energy -= 10;
+      score += 10;
+      render();
+    }
+    function rest() {
+      energy = Math.min(100, energy + 25);
+      render();
+    }
+  </script>
+</body>
+</html>
