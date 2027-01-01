@@ -8,21 +8,20 @@
   <style>
     :root {
       --bg-top: #0c1b3a;
-      --bg-mid: #163269;
-      --bg-bot: #070d1b;
-      --card: rgba(16, 24, 42, 0.88);
-      --border: rgba(255, 255, 255, 0.11);
+      --bg-bot: #060c18;
+      --card: rgba(15, 23, 42, 0.9);
+      --border: rgba(148, 163, 184, 0.18);
       --accent: #3b82f6;
       --gold: #fbbf24;
       --ok: #34d399;
       --err: #f87171;
-      --muted: #a6b4c8;
+      --muted: #9fb0c7;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: radial-gradient(circle at 50% 0%, #2553a6 0%, var(--bg-top) 42%, var(--bg-bot) 100%);
-      color: #f1f5f9;
+      color: #f8fafc;
       margin: 0;
       padding: 12px 12px 92px;
       min-height: 100vh;
@@ -43,34 +42,30 @@
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
       margin-bottom: 8px;
     }
-    .hud-item strong { color: var(--gold); font-size: 16px; letter-spacing: 0.2px; }
+    .hud-item strong { color: var(--gold); font-size: 16px; }
     .hud-item span { display: block; font-size: 11px; color: var(--muted); }
     .status-bar {
       font-size: 12px;
       text-align: center;
       margin-bottom: 10px;
-      min-height: 17px;
+      min-height: 18px;
       color: var(--muted);
     }
     .ok { color: var(--ok); }
     .err { color: var(--err); }
 
     .tab { display: none; }
-    .tab.active { display: block; animation: fadeIn 0.22s ease; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
+    .tab.active { display: block; }
 
-    /* Dragon City Tarzı Ada Sahnesi */
+    /* Ada Sahnesi */
     .farm-stage {
       position: relative;
       height: 410px;
       border-radius: 26px;
-      border: 1px solid rgba(147, 197, 253, 0.22);
+      border: 1px solid rgba(147, 197, 253, 0.24);
       background:
         radial-gradient(circle at 50% 22%, rgba(96, 165, 250, 0.32), transparent 52%),
-        linear-gradient(180deg, #1d4ed8 0%, #0f2557 52%, #071024 100%);
+        linear-gradient(180deg, #1d4ed8 0%, #0f2557 54%, #071024 100%);
       overflow: hidden;
       box-shadow: inset 0 0 60px rgba(0,0,0,0.45), 0 18px 40px rgba(0,0,0,0.45);
     }
@@ -81,28 +76,18 @@
       width: 170px;
       height: 170px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(254, 240, 138, 0.45), transparent 70%);
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.42), transparent 70%);
       pointer-events: none;
     }
     .cloud {
       position: absolute;
       background: rgba(255, 255, 255, 0.14);
       border-radius: 999px;
-      filter: blur(1px);
-      animation: drift 18s linear infinite;
+      animation: drift 24s linear infinite;
       pointer-events: none;
     }
-    .cloud::before, .cloud::after {
-      content: "";
-      position: absolute;
-      background: inherit;
-      border-radius: 50%;
-    }
-    .cloud.c1 { width: 76px; height: 22px; top: 44px; left: -90px; animation-duration: 24s; }
-    .cloud.c1::before { width: 34px; height: 34px; top: -15px; left: 10px; }
-    .cloud.c1::after { width: 26px; height: 26px; top: -10px; left: 36px; }
-    .cloud.c2 { width: 62px; height: 18px; top: 108px; left: -120px; animation-duration: 31s; animation-delay: -9s; opacity: 0.7; }
-    .cloud.c2::before { width: 28px; height: 28px; top: -12px; left: 8px; }
+    .cloud.c1 { width: 78px; height: 22px; top: 48px; left: -90px; }
+    .cloud.c2 { width: 62px; height: 18px; top: 112px; left: -120px; animation-duration: 32s; animation-delay: -10s; opacity: 0.72; }
     @keyframes drift {
       from { transform: translateX(-20px); }
       to { transform: translateX(520px); }
@@ -116,8 +101,38 @@
       pointer-events: none;
     }
     @keyframes twinkle {
-      0%, 100% { opacity: 0.2; transform: scale(0.85); }
-      50% { opacity: 0.95; transform: scale(1.35); }
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 0.95; transform: scale(1.3); }
+    }
+
+    .top-bar-overlay {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 5;
+    }
+    .mini-flock { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mini-pill {
+      background: rgba(9, 15, 30, 0.8);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 11px;
+      color: #e2e8f0;
+    }
+    .sync-btn {
+      width: auto;
+      padding: 5px 10px;
+      font-size: 11px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: none;
     }
 
     .island-scene {
@@ -139,28 +154,13 @@
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-9px); }
     }
-    .island-shadow {
-      position: absolute;
-      bottom: -8px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 185px;
-      height: 26px;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(2, 6, 23, 0.7), transparent 72%);
-      filter: blur(4px);
-    }
-
-    /* Adadaki Ejderha Yerleşimleri */
     .resident {
       position: absolute;
       cursor: pointer;
       transform-origin: bottom center;
-      transition: transform 0.18s ease;
       filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.45));
       animation: dragonBreath 2.8s ease-in-out infinite;
     }
-    .resident:active { transform: scale(1.14) translateY(-6px); }
     .resident.jump { animation: dragonJump 0.45s ease; }
     @keyframes dragonBreath {
       0%, 100% { transform: translateY(0) scale(1); }
@@ -175,40 +175,13 @@
       position: absolute;
       top: -6px;
       right: -4px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(251, 191, 36, 0.65);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid rgba(251, 191, 36, 0.7);
       color: var(--gold);
       font-size: 10px;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 999px;
-    }
-
-    .top-bar-overlay {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      z-index: 5;
-      pointer-events: none;
-    }
-    .mini-flock {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-    }
-    .mini-pill {
-      background: rgba(9, 15, 30, 0.78);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 999px;
-      padding: 4px 9px;
-      font-size: 11px;
-      color: #e2e8f0;
-      backdrop-filter: blur(6px);
     }
     .farm-badge {
       position: absolute;
@@ -220,12 +193,10 @@
       border-radius: 999px;
       padding: 6px 15px;
       font-size: 12px;
-      color: #e2e8f0;
       white-space: nowrap;
       z-index: 5;
     }
 
-    /* Uçan +DC Efekti */
     .floating-gain {
       position: fixed;
       left: 50%;
@@ -260,9 +231,8 @@
     .card h3 { margin: 0 0 8px; font-size: 16px; }
     .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .dragon-card {
-      position: relative;
       background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.96));
-      border: 1px solid rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.12);
       border-radius: 18px;
       padding: 10px;
       display: flex;
@@ -275,7 +245,7 @@
     .dragon-card.rare { border-color: rgba(56, 189, 248, 0.55); }
     .dragon-card.epic { border-color: rgba(192, 132, 252, 0.65); }
     .dragon-card.legendary {
-      border-color: rgba(251, 191, 36, 0.78);
+      border-color: rgba(251, 191, 36, 0.8);
       background: linear-gradient(180deg, rgba(69, 44, 12, 0.65), rgba(15, 23, 42, 0.97));
     }
     .rarity-badge {
@@ -365,16 +335,16 @@
   <div class="hud">
     <div class="hud-item">
       <span>Bakiye</span>
-      <strong id="balance">- DC</strong>
+      <strong id="balance">0 DC</strong>
     </div>
     <div class="hud-item" style="text-align:right;">
       <span>Saatlik Üretim</span>
-      <strong id="hourly" style="color:#34d399;">- DC/saat</strong>
+      <strong id="hourly" style="color:#34d399;">0 DC/saat</strong>
     </div>
   </div>
-  <div id="status" class="status-bar">Sunucuya bağlanıyor...</div>
+  <div id="status" class="status-bar">Hazır</div>
 
-  <!-- ANA SAYFA: ÇİFTLİK -->
+  <!-- ÇİFTLİK -->
   <div id="tab-farm" class="tab active">
     <div class="farm-stage">
       <div class="sun-glow"></div>
@@ -388,75 +358,49 @@
 
       <div class="top-bar-overlay">
         <div class="mini-flock" id="miniFlock"></div>
+        <button class="sync-btn" type="button" onclick="syncState(true)">Yenile</button>
       </div>
 
       <div class="island-scene">
         <div class="island-float">
-          <!-- 3D İzometrik Yüzen Ada -->
           <svg viewBox="0 0 340 290" width="330" height="295" style="position:absolute; inset:0;">
             <defs>
-              <linearGradient id="rockLeft" x1="0" y1="0" x2="1" y2="1">
+              <linearGradient id="islRockL" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="#78543a" />
                 <stop offset="100%" stop-color="#3b2618" />
               </linearGradient>
-              <linearGradient id="rockRight" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="islRockR" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#9a6e4c" />
                 <stop offset="100%" stop-color="#4d3320" />
               </linearGradient>
-              <linearGradient id="grassTop" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="islGrass" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#4ade80" />
                 <stop offset="100%" stop-color="#15803d" />
               </linearGradient>
-              <linearGradient id="crystalGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#bae6fd" />
-                <stop offset="100%" stop-color="#0284c7" />
-              </linearGradient>
             </defs>
-
-            <!-- Kaya Alt Katmanlar -->
-            <polygon points="48,154 170,194 170,278 86,232" fill="url(#rockLeft)" />
-            <polygon points="292,154 170,194 170,278 254,232" fill="url(#rockRight)" />
-            <polygon points="104,236 170,278 170,290 132,268" fill="#27180f" />
-
-            <!-- Çimen Kenar Kalınlığı -->
+            <polygon points="48,154 170,194 170,278 86,232" fill="url(#islRockL)" />
+            <polygon points="292,154 170,194 170,278 254,232" fill="url(#islRockR)" />
             <ellipse cx="170" cy="158" rx="134" ry="48" fill="#166534" />
-            <!-- Çimen Üst Ada -->
-            <ellipse cx="170" cy="150" rx="132" ry="45" fill="url(#grassTop)" />
-            <ellipse cx="170" cy="148" rx="112" ry="34" fill="#22c55e" opacity="0.45" />
-
-            <!-- Patika Taşları -->
+            <ellipse cx="170" cy="150" rx="132" ry="45" fill="url(#islGrass)" />
             <ellipse cx="170" cy="166" rx="22" ry="7" fill="#d6d3d1" opacity="0.65" />
-            <ellipse cx="143" cy="176" rx="12" ry="4" fill="#a8a29e" opacity="0.65" />
-            <ellipse cx="198" cy="174" rx="13" ry="4.5" fill="#a8a29e" opacity="0.65" />
-
-            <!-- Sol Kristal Kümesi -->
-            <polygon points="62,144 77,100 92,144" fill="url(#crystalGrad)" />
-            <polygon points="84,150 96,118 108,150" fill="#7dd3fc" />
-
-            <!-- Sağ Ağaçlar -->
+            <polygon points="62,144 77,100 92,144" fill="#38bdf8" />
+            <polygon points="84,150 96,118 108,150" fill="#bae6fd" />
             <rect x="242" y="114" width="8" height="30" rx="3" fill="#78350f" />
             <circle cx="246" cy="105" r="21" fill="#15803d" />
-            <circle cx="235" cy="100" r="14" fill="#16a34a" />
-            <circle cx="258" cy="102" r="13" fill="#22c55e" />
-
-            <!-- Arka Yuva & Yumurta -->
+            <circle cx="235" cy="100" r="14" fill="#22c55e" />
             <ellipse cx="170" cy="128" rx="26" ry="8" fill="#713f12" />
             <ellipse cx="170" cy="116" rx="11" ry="15" fill="#fef08a" />
-            <path d="M161 115 L167 119 L173 113 L179 117" fill="none" stroke="#eab308" stroke-width="2" />
           </svg>
-
-          <!-- Mağazadan Gelen Ejderhalar Buraya Render Edilir -->
           <div id="islandResidents"></div>
         </div>
-        <div class="island-shadow"></div>
       </div>
 
       <div class="farm-badge" id="dragonBadge">Çiftliğinde 0 Ejderha var</div>
     </div>
 
     <div class="claim-bar">
-      <button class="gold" id="claimBtn" onclick="claimHourly()">Saatlik Üretimi Topla</button>
-      <div class="claim-sub" id="claimCountdown">Süre hesaplanıyor...</div>
+      <button class="gold" id="claimBtn" type="button" onclick="claimHourly()">Saatlik Üretimi Topla</button>
+      <div class="claim-sub" id="claimCountdown">Sunucu verisi bekleniyor</div>
     </div>
   </div>
 
@@ -473,8 +417,8 @@
   <div id="tab-wheel" class="tab">
     <div class="card" style="text-align:center;">
       <h3>Şans Çarkı</h3>
-      <p class="muted" id="spinInfo">-</p>
-      <button class="gold" id="spinBtn" onclick="spinWheel()">Çarkı Çevir (24s)</button>
+      <p class="muted" id="spinInfo">24 saatte bir çevrilebilir</p>
+      <button class="gold" id="spinBtn" type="button" onclick="spinWheel()">Çarkı Çevir (24s)</button>
       <p class="muted" id="wheelResult" style="margin-top:12px;">Çark sonucu sunucuda işlenir.</p>
     </div>
   </div>
@@ -491,26 +435,26 @@
       <input id="trc20" type="text" placeholder="T..." oninput="validateTrc20()" />
       <p class="muted" id="addrMsg">TRC20 adresi 'T' ile başlar ve 34 karakterdir.</p>
 
-      <button id="withdrawBtn" onclick="requestWithdraw()">Çekim Talebi Oluştur</button>
+      <button id="withdrawBtn" type="button" onclick="requestWithdraw()">Çekim Talebi Oluştur</button>
       <div id="withdrawals"></div>
     </div>
   </div>
 
   <!-- ALT MENÜ -->
   <div class="nav">
-    <button class="active" onclick="switchTab('farm', this)">
+    <button class="active" type="button" onclick="switchTab('farm', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 17c4-2 6-2 10 0s6 2 10 0"/><path d="M6 17l3 4h6l3-4"/><path d="M12 4v11"/><path d="M8 9c2-2 6-2 8 0"/></svg>
       <span>Çiftlik</span>
     </button>
-    <button onclick="switchTab('shop', this)">
+    <button type="button" onclick="switchTab('shop', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
       <span>Mağaza</span>
     </button>
-    <button onclick="switchTab('wheel', this)">
+    <button type="button" onclick="switchTab('wheel', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>
       <span>Çark</span>
     </button>
-    <button onclick="switchTab('withdraw', this)">
+    <button type="button" onclick="switchTab('withdraw', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M16 15h2"/></svg>
       <span>Çekim</span>
     </button>
@@ -519,71 +463,67 @@
   <script>
     const API_BASE = "https://dracomint-bot.onrender.com";
     const RATE = 1000;
-
     const DRAGONS = [
-      {
-        id: "common",
-        name: "Kıvılcım",
-        tag: "Common",
-        cost: 500,
-        rate: 25,
-        body: "#ef4444",
-        bodyDark: "#991b1b",
-        wing: "#f97316",
-        belly: "#fde047",
-        horn: "#fbbf24",
-        slot: { left: "118px", top: "94px", size: 96, delay: "0s" }
-      },
-      {
-        id: "rare",
-        name: "Buz Kanat",
-        tag: "Rare",
-        cost: 2000,
-        rate: 110,
-        body: "#0ea5e9",
-        bodyDark: "#0369a1",
-        wing: "#38bdf8",
-        belly: "#e0f2fe",
-        horn: "#bae6fd",
-        slot: { left: "36px", top: "106px", size: 84, delay: "-0.7s" }
-      },
-      {
-        id: "epic",
-        name: "Fırtına",
-        tag: "Epic",
-        cost: 7500,
-        rate: 450,
-        body: "#9333ea",
-        bodyDark: "#581c87",
-        wing: "#c084fc",
-        belly: "#f3e8ff",
-        horn: "#facc15",
-        slot: { left: "208px", top: "104px", size: 86, delay: "-1.4s" }
-      },
-      {
-        id: "legendary",
-        name: "Kadim Draco",
-        tag: "Legendary",
-        cost: 25000,
-        rate: 1650,
-        body: "#f59e0b",
-        bodyDark: "#92400e",
-        wing: "#fde047",
-        belly: "#fffbeb",
-        horn: "#fef08a",
-        slot: { left: "108px", top: "42px", size: 116, delay: "-2.1s" }
-      }
+      { id: "common", name: "Kıvılcım", tag: "Common", cost: 500, rate: 25, body: "#ef4444", dark: "#991b1b", wing: "#f97316", belly: "#fde047", horn: "#fbbf24", slot: { left: "118px", top: "94px", size: 96, delay: "0s" } },
+      { id: "rare", name: "Buz Kanat", tag: "Rare", cost: 2000, rate: 110, body: "#0ea5e9", dark: "#0369a1", wing: "#38bdf8", belly: "#e0f2fe", horn: "#bae6fd", slot: { left: "36px", top: "106px", size: 84, delay: "-0.7s" } },
+      { id: "epic", name: "Fırtına", tag: "Epic", cost: 7500, rate: 450, body: "#9333ea", dark: "#581c87", wing: "#c084fc", belly: "#f3e8ff", horn: "#facc15", slot: { left: "208px", top: "104px", size: 86, delay: "-1.4s" } },
+      { id: "legendary", name: "Kadim Draco", tag: "Legendary", cost: 25000, rate: 1650, body: "#f59e0b", dark: "#92400e", wing: "#fde047", belly: "#fffbeb", horn: "#fef08a", slot: { left: "108px", top: "42px", size: 116, delay: "-2.1s" } }
     ];
 
     const tg = window.Telegram && window.Telegram.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    try { if (tg) { tg.ready(); tg.expand(); } } catch (_) {}
     const initData = (tg && tg.initData) || "";
 
     let state = { balance: 0, hourly: 0, owned: {}, last_collect: 0, last_spin: 0, withdrawals: [] };
     let busy = false;
+    let svgSeq = 0;
 
     function dragonSVG(d, size = 84) {
-      const crown = d.id === "legendary"
-        ? `<polygon points="62,24 72,6 80,22 88,6 98,24" fill="#fef08a" stroke="#d97706" stroke-width="2" />`
-        : "";
-      const frostSpike = d.id ===
+      const gid = `dg_${d.id}_${++svgSeq}`;
+      const crown = d.id === "legendary" ? `<polygon points="62,24 72,6 80,22 88,6 98,24" fill="#fef08a" stroke="#d97706" stroke-width="2" />` : "";
+      const frost = d.id === "rare" ? `<polygon points="80,10 72,30 88,30" fill="#e0f2fe" />` : "";
+      const spark = d.id === "epic" ? `<path d="M126 32 L116 48 L126 48 L118 64" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round" />` : "";
+
+      return `
+        <svg viewBox="0 0 160 150" width="${size}" height="${size}" aria-hidden="true">
+          <defs>
+            <radialGradient id="${gid}" cx="38%" cy="30%" r="72%">
+              <stop offset="0%" stop-color="${d.wing}" />
+              <stop offset="55%" stop-color="${d.body}" />
+              <stop offset="100%" stop-color="${d.dark}" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="80" cy="136" rx="34" ry="8" fill="rgba(0,0,0,0.35)" />
+          <path d="M52 76 C12 34, 6 88, 46 98 Z" fill="${d.wing}" />
+          <path d="M108 76 C148 34, 154 88, 114 98 Z" fill="${d.dark}" />
+          <path d="M102 118 C134 128, 142 98, 128 88" fill="none" stroke="url(#${gid})" stroke-width="11" stroke-linecap="round" />
+          <ellipse cx="80" cy="105" rx="33" ry="29" fill="url(#${gid})" />
+          <ellipse cx="80" cy="109" rx="19" ry="19" fill="${d.belly}" />
+          <circle cx="80" cy="60" r="30" fill="url(#${gid})" />
+          ${frost}${crown}
+          <polygon points="56,39 46,14 68,33" fill="${d.horn}" />
+          <polygon points="104,39 114,14 92,33" fill="${d.horn}" />
+          <circle cx="68" cy="56" r="7" fill="#fff" />
+          <circle cx="92" cy="56" r="7" fill="#fff" />
+          <circle cx="69" cy="56" r="3.6" fill="#0f172a" />
+          <circle cx="91" cy="56" r="3.6" fill="#0f172a" />
+          <path d="M69 73 Q80 82 91 73" fill="none" stroke="${d.dark}" stroke-width="2.8" stroke-linecap="round" />
+          ${spark}
+        </svg>`;
+    }
+
+    function switchTab(name, btn) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.getElementById(`tab-${name}`).classList.add("active");
+      document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      el.className = `status-bar ${isErr ? "err" : "ok"}`;
+    }
+
+    function spawnGain(text) {
+      const el = document.cre
