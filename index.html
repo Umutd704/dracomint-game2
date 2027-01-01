@@ -143,7 +143,7 @@
       align-items: center;
       justify-content: center;
     }
-    .island-float {
+        .island-float {
       position: relative;
       width: 330px;
       height: 295px;
@@ -395,7 +395,7 @@
         </div>
       </div>
 
-      <div class="farm-badge" id="dragonBadge">Çiftliğinde 0 Ejderha var</div>
+            <div class="farm-badge" id="dragonBadge">Çiftliğinde 0 Ejderha var</div>
     </div>
 
     <div class="claim-bar">
@@ -526,4 +526,212 @@
     }
 
     function spawnGain(text) {
-      const el = document.cre
+      const el = document.createElement("div");
+      el.className = "floating-gain";
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    function shortAddr(addr) {
+      if (!addr || addr.length < 12) return addr || "";
+      return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      return h > 0 ? `${h}sa ${m}dk` : `${m}dk ${r}sn`;
+    }
+
+    async function api(path, method = "GET", body = null) {
+      if (!initData) throw new Error("Oyunu Telegram içinden açın.");
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const opts = {
+          method,
+          signal: ctrl.signal,
+          headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData }
+        };
+        if (body !== null) opts.body = JSON.stringify(body);
+        const res = await fetch(`${API_BASE}${path}`, opts);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP_${res.status}`);
+        return data;
+      } catch (e) {
+        if (e.name === "AbortError") throw new Error("Sunucu uyanıyor, Yenile'ye bas.");
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function calcUsdt() {
+      const dc = Math.max(0, Number(document.getElementById("dcAmount").value || 0));
+      document.getElementById("usdtOut").textContent = `${(dc / RATE).toFixed(2)} USDT`;
+    }
+
+    function validateTrc20() {
+      const addr = document.getElementById("trc20").value.trim();
+      const valid = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(addr);
+      const el = document.getElementById("addrMsg");
+      el.textContent = valid ? "Geçerli TRC20 formatı." : "Geçersiz TRC20 adresi (T ile başlayan 34 karakter).";
+      el.className = valid ? "ok" : "err";
+      return valid;
+    }
+
+    function setBusy(disabled) {
+      ["claimBtn", "spinBtn", "withdrawBtn"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+      document.querySelectorAll("#shop button").forEach(b => { b.disabled = disabled; });
+    }
+
+    async function runAction(fn, okMsg, onSuccess) {
+      if (busy) return;
+      busy = true;
+      setBusy(true);
+      setStatus("İşleniyor...");
+      try {
+        const next = await fn();
+        state = next;
+        render();
+        if (onSuccess) onSuccess(next);
+        if (okMsg) setStatus(okMsg);
+      } catch (err) {
+        setStatus(err.message || "Bağlantı hatası", true);
+      } finally {
+        busy = false;
+        setBusy(false);
+        renderShopButtons();
+      }
+    }
+
+    function syncState(manual = false) {
+      runAction(() => api("/api/state"), manual ? "Güncellendi." : "");
+    }
+
+    function buyDragon(id) {
+      runAction(() => api("/api/buy", "POST", { dragon_id: id }), "Ejderha adaya yerleşti!", () => spawnGain("🐉 Adada!"));
+    }
+
+    function claimHourly() {
+      const prev = Number(state.balance || 0);
+      runAction(() => api("/api/claim", "POST", {}), "Saatlik üretim toplandı!", next => {
+        const diff = Number(next.balance || 0) - prev;
+        if (diff > 0) spawnGain(`+${diff} DC`);
+      });
+    }
+
+    function spinWheel() {
+      const prev = Number(state.balance || 0);
+      runAction(() => api("/api/spin", "POST", {}), "Çark işlendi.", next => {
+        const diff = Number(next.balance || 0) - prev;
+        document.getElementById("wheelResult").textContent = diff > 0 ? `Çark sonucu: +${diff} DC` : "Çark sonucu: Boş";
+        if (diff > 0) spawnGain(`+${diff} DC`);
+      });
+    }
+
+    function requestWithdraw() {
+      const dc = Number(document.getElementById("dcAmount").value || 0);
+      const addr = document.getElementById("trc20").value.trim();
+      if (!validateTrc20()) return setStatus("Geçerli TRC20 adresi gir.", true);
+      if (dc < 1000) return setStatus("Minimum çekim 1000 DC.", true);
+      runAction(() => api("/api/withdraw", "POST", { dc_amount: dc, trc20_address: addr }), "Çekim talebi alındı.");
+    }
+
+    function updateCountdowns() {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const lastCollect = Number(state.last_collect || 0);
+      const cd = document.getElementById("claimCountdown");
+      if (!lastCollect) {
+        cd.textContent = "Sunucu verisi bekleniyor";
+      } else if (nowSec - lastCollect >= 3600) {
+        cd.textContent = `Toplanabilir: ${Math.floor((nowSec - lastCollect) / 3600)} saatlik üretim hazır!`;
+      } else {
+        cd.textContent = `Sonraki saatlik üretime ${formatDuration(3600 - (nowSec - lastCollect))} kaldı`;
+      }
+      const remSpin = Math.max(0, 86400 - (nowSec - Number(state.last_spin || 0)));
+      document.getElementById("spinInfo").textContent = remSpin > 0 ? `Sonraki çevirme: ${formatDuration(remSpin)}` : "Çevirmeye hazır!";
+    }
+
+    function renderShopButtons() {
+      const owned = state.owned || {};
+      const bal = Number(state.balance || 0);
+      document.querySelectorAll("#shop .dragon-card").forEach((card, idx) => {
+        const d = DRAGONS[idx];
+        const btn = card.querySelector("button");
+        const ownEl = card.querySelector(".dragon-owned");
+        if (ownEl) ownEl.textContent = `Sahip olunan: x${Number(owned[d.id] || 0)}`;
+        if (btn) btn.disabled = busy || bal < d.cost;
+      });
+    }
+
+    function render() {
+      document.getElementById("balance").textContent = `${Number(state.balance || 0)} DC`;
+      document.getElementById("hourly").textContent = `${Number(state.hourly || 0)} DC/saat`;
+
+      const owned = state.owned || {};
+      const total = Object.values(owned).reduce((s, n) => s + Number(n || 0), 0);
+      document.getElementById("dragonBadge").textContent = `Çiftliğinde ${total} Ejderha var`;
+
+      document.getElementById("miniFlock").innerHTML = DRAGONS
+        .filter(d => Number(owned[d.id] || 0) > 0)
+        .map(d => `<span class="mini-pill">${d.name} x${owned[d.id]}</span>`)
+        .join("");
+
+      const resEl = document.getElementById("islandResidents");
+      resEl.innerHTML = "";
+      DRAGONS.forEach(d => {
+        const cnt = Number(owned[d.id] || 0);
+        if (cnt <= 0) return;
+        const wrap = document.createElement("div");
+        wrap.className = "resident";
+        wrap.style.left = d.slot.left;
+        wrap.style.top = d.slot.top;
+        wrap.style.animationDelay = d.slot.delay;
+        wrap.innerHTML = `${dragonSVG(d, d.slot.size)}<span class="res-count">x${cnt}</span>`;
+        wrap.onclick = () => {
+          wrap.classList.remove("jump");
+          void wrap.offsetWidth;
+          wrap.classList.add("jump");
+          setStatus(`${d.name} (${d.tag}) • +${d.rate} DC/saat`);
+        };
+        resEl.appendChild(wrap);
+      });
+
+      const shop = document.getElementById("shop");
+      if (!shop.children.length) {
+        shop.innerHTML = DRAGONS.map(d => `
+          <div class="dragon-card ${d.id}">
+            <span class="rarity-badge ${d.id}">${d.tag}</span>
+            ${dragonSVG(d, 76)}
+            <div class="dragon-name">${d.name}</div>
+            <div class="dragon-meta">+${d.rate} DC/saat</div>
+            <div class="dragon-owned">Sahip olunan: x0</div>
+            <button type="button" onclick="buyDragon('${d.id}')">${d.cost} DC Satın Al</button>
+          </div>
+        `).join("");
+      }
+      renderShopButtons();
+
+      const txBox = document.getElementById("withdrawals");
+      const list = state.withdrawals || [];
+      txBox.innerHTML = list.length
+        ? list.map(w => `<div class="tx">#${w.id} • ${w.dc_amount} DC (${w.usdt_amount} USDT) • ${shortAddr(w.trc20_address)} • <strong>${w.status}</strong></div>`).join("")
+        : `<p class="muted" style="margin-top:8px;">Henüz çekim talebi yok.</p>`;
+
+      updateCountdowns();
+      calcUsdt();
+    }
+
+    render();
+    setInterval(updateCountdowns, 1000);
+    syncState(false);
+  </script>
+</body>
+</html>
