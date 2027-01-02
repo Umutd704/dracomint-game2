@@ -17,6 +17,20 @@
     }
     body.shake { animation: screenShake 0.4s ease; }
     @keyframes screenShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+    #splash {
+      position: fixed; inset: 0; z-index: 9999;
+      background: radial-gradient(circle at 50% 25%, #1d4ed8 0%, #0f172a 65%, #020617 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #splash.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    .splash-logo { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.7)); animation: dragonHover 2.6s ease-in-out infinite; }
+    .splash-title { font-size: 26px; font-weight: 900; color: #fde047; letter-spacing: 1px; margin: 12px 0 4px; text-shadow: 0 4px 16px rgba(245, 158, 11, 0.5); }
+    .splash-bar { width: 230px; height: 10px; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(186, 230, 253, 0.4); border-radius: 999px; overflow: hidden; margin: 16px 0 8px; }
+    .splash-fill { height: 100%; width: 10%; background: linear-gradient(90deg, #38bdf8, #fde047, #f59e0b); border-radius: 999px; transition: width 0.25s ease; }
+    .splash-tip { font-size: 11.5px; color: #cbd5e1; max-width: 260px; margin-top: 6px; }
+
     .announce-bar { background: linear-gradient(90deg, rgba(245, 158, 11, 0.28), rgba(56, 189, 248, 0.28)); border: 1px solid rgba(253, 224, 71, 0.45); border-radius: 12px; padding: 6px 10px; font-size: 11px; text-align: center; margin-bottom: 6px; color: #fef08a; }
     .hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: linear-gradient(135deg, rgba(30, 64, 175, 0.9), rgba(23, 37, 84, 0.94)); border: 1px solid rgba(186, 230, 253, 0.36); border-radius: 18px; padding: 9px 12px; margin-bottom: 6px; }
     .profile-trigger { display: flex; align-items: center; gap: 8px; cursor: pointer; }
@@ -97,6 +111,14 @@
   </style>
 </head>
 <body>
+  <div id="splash">
+    <img src="legendary.png" alt="DracoMint" class="splash-logo" />
+    <div class="splash-title">DracoMint</div>
+    <div id="splashText" style="font-size:12px;color:#7dd3fc;font-weight:700;">Ejderha Çiftliği hazırlanıyor...</div>
+    <div class="splash-bar"><div id="splashFill" class="splash-fill"></div></div>
+    <div id="splashTip" class="splash-tip">İpucu: Ejderhalarını Sv.5 yaparak hem üretimini artır hem altın aura kazan!</div>
+  </div>
+
   <div id="announceBar" class="announce-bar" style="display:none;"></div>
   <div class="hud">
     <div class="profile-trigger" onclick="switchTab('profile', null)">
@@ -487,7 +509,30 @@
     render();
     setInterval(updateControls, 1000);
     setInterval(() => syncState(true), 45000);
-    syncState(false);
+
+    (async function bootGame() {
+      const tips = [
+        "İpucu: Ejderhalarını Sv.5 yaparak hem üretimini artır hem altın aura kazan!",
+        "İpucu: 6 farklı ejderha türüne sahip olunca +%15 Çiftlik Sinerjisi açılır!",
+        "İpucu: Günlük Boss savaşından DC ve VIP Çark bileti kazanabilirsin!"
+      ];
+      document.getElementById("splashTip").textContent = tips[Math.floor(Math.random() * tips.length)];
+      const assets = ["bg.jpg","common.png","rare.png","epic.png","mythic.png","legendary.png","celestial.png","nav-farm.png","nav-shop.png","nav-events.png","nav-wheel.png","nav-deposit.png","nav-withdraw.png"];
+      let done = 0;
+      const setProg = (p, txt) => {
+        document.getElementById("splashFill").style.width = `${Math.min(100, p)}%`;
+        if (txt) document.getElementById("splashText").textContent = txt;
+      };
+      const imgTasks = assets.map(src => new Promise(res => {
+        const im = new Image();
+        im.onload = im.onerror = () => { done++; setProg(15 + Math.round((done / assets.length) * 60), `Görseller yükleniyor (${done}/${assets.length})...`); res(); };
+        im.src = src;
+      }));
+      const safety = new Promise(r => setTimeout(r, 6000));
+      await Promise.race([Promise.all([Promise.all(imgTasks), syncState(false)]), safety]);
+      setProg(100, "Çiftlik hazır!");
+      setTimeout(() => document.getElementById("splash").classList.add("hide"), 350);
+    })();
   </script>
 </body>
 </html>
