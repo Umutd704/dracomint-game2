@@ -438,6 +438,7 @@
     async function sendComp() { try { await api("/api/admin/action", "POST", { action: "compensate", target_id: Number(document.getElementById("compUid").value || 0), dc: Number(document.getElementById("compDc").value || 0), reason: document.getElementById("compReason").value.trim() }); setStatus("Telafi gönderildi."); await loadAdmin(); } catch (e) { setStatus(e.message, true); } }
     async function adminAct(action, id) { await api("/api/admin/action", "POST", { action, id }); setStatus("Tamamlandı."); await loadAdmin(); }
     async function toggleFreeze(target_id) { await api("/api/admin/action", "POST", { action: "toggle_freeze", target_id }); await loadAdmin(); }
+    async function resetUser(target_id) { if (!confirm(`ID:${target_id} hesabını tamamen sıfırlamak istiyor musun?`)) return; await api("/api/admin/action", "POST", { action: "reset_user", target_id }); setStatus("Hesap sıfırlandı."); await loadAdmin(); }
     async function saveSettings() { await api("/api/admin/action", "POST", { action: "settings", announcement: document.getElementById("setAnn").value, festival_mult: Number(document.getElementById("setMult").value || 1.15), daily_wheel_dc: document.getElementById("setWheel").value, season_start: document.getElementById("setSStart").value, season_end: document.getElementById("setSEnd").value }); setStatus("Ayarlar kaydedildi."); }
 
     function updateControls() {
