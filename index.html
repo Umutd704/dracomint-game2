@@ -6,343 +6,56 @@
   <title>DracoMint Ejderha Şehri</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root {
-      --bg: #050914;
-      --card: rgba(13, 21, 38, 0.94);
-      --border: rgba(148, 163, 184, 0.16);
-      --gold: #fbbf24;
-      --ok: #34d399;
-      --err: #f87171;
-      --muted: #94a3b8;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1e3a8a 0%, #09132b 45%, var(--bg) 100%);
-      color: #f8fafc;
-      margin: 0;
-      padding: 10px 10px 88px;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-    .hud {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 10px 14px;
-      margin-bottom: 6px;
-    }
-    .hud span { display: block; font-size: 11px; color: var(--muted); }
-    .hud strong { font-size: 16px; color: var(--gold); }
-    .boost-pill {
-      display: inline-block;
-      font-size: 10px;
-      background: rgba(52, 211, 153, 0.16);
-      color: var(--ok);
-      border: 1px solid rgba(52, 211, 153, 0.4);
-      padding: 1px 6px;
-      border-radius: 999px;
-      margin-left: 4px;
-    }
-    .status-bar { font-size: 12px; text-align: center; min-height: 18px; margin-bottom: 6px; color: var(--muted); }
-    .ok { color: var(--ok); }
-    .err { color: var(--err); }
-    .tab { display: none; }
-    .tab.active { display: block; }
-
-    /* Epik Ejderha Şehri Sahnesi */
-    .farm-stage {
-      position: relative;
-      height: 425px;
-      border-radius: 24px;
-      border: 1px solid rgba(147, 197, 253, 0.25);
-      background:
-        radial-gradient(circle at 50% 18%, rgba(251, 191, 36, 0.22), transparent 46%),
-        radial-gradient(circle at 20% 80%, rgba(56, 189, 248, 0.18), transparent 40%),
-        linear-gradient(180deg, #172554 0%, #0f172a 58%, #020617 100%);
-      overflow: hidden;
-      box-shadow: inset 0 0 60px rgba(0,0,0,0.6), 0 18px 36px rgba(0,0,0,0.45);
-    }
-    .top-bar {
-      position: absolute;
-      top: 10px; left: 10px; right: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 6px;
-      z-index: 8;
-    }
-    .mini-flock { display: flex; gap: 4px; flex-wrap: wrap; max-width: 68%; }
-    .mini-pill {
-      background: rgba(2, 6, 23, 0.84);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 10px;
-    }
-    .top-btns { display: flex; gap: 5px; }
-    .sync-btn {
-      width: auto;
-      padding: 5px 10px;
-      font-size: 11px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.35);
-      color: #fff;
-    }
-    .city-wrap {
-      position: relative;
-      width: 344px;
-      height: 330px;
-      margin: 42px auto 0;
-      animation: cityFloat 5s ease-in-out infinite;
-    }
-    @keyframes cityFloat {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-7px); }
-    }
-    .resident {
-      position: absolute;
-      cursor: pointer;
-      transform-origin: bottom center;
-      filter: drop-shadow(0 10px 12px rgba(0, 0, 0, 0.6));
-      animation: dragonHover 3s ease-in-out infinite;
-      z-index: 5;
-    }
-    .resident.jump { animation: dragonJump 0.45s ease; }
-    @keyframes dragonHover {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-6px) scale(1.04); }
-    }
-    @keyframes dragonJump {
-      0% { transform: translateY(0) scale(1); }
-      45% { transform: translateY(-20px) scale(1.12); }
-      100% { transform: translateY(0) scale(1); }
-    }
-    .res-badge {
-      position: absolute;
-      bottom: -4px; left: 50%;
-      transform: translateX(-50%);
-      background: rgba(2, 6, 23, 0.95);
-      border: 1px solid rgba(251, 191, 36, 0.75);
-      color: var(--gold);
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .farm-badge {
-      position: absolute;
-      bottom: 10px; left: 50%;
-      transform: translateX(-50%);
-      background: rgba(2, 6, 23, 0.88);
-      border: 1px solid rgba(255,255,255,0.15);
-      border-radius: 999px;
-      padding: 5px 14px;
-      font-size: 11px;
-      white-space: nowrap;
-      z-index: 8;
-    }
-    .floating-gain {
-      position: fixed;
-      left: 50%; top: 42%;
-      transform: translate(-50%, 0);
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--gold);
-      text-shadow: 0 4px 12px #000;
-      pointer-events: none;
-      z-index: 60;
-      animation: riseFade 1.2s ease-out forwards;
-    }
-    @keyframes riseFade {
-      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
-      20% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
-      100% { opacity: 0; transform: translate(-50%, -72px) scale(1); }
-    }
-
-    /* Gerçek Dönen Çark Tasarımı */
-    .wheel-box {
-      position: relative;
-      width: 210px;
-      height: 210px;
-      margin: 12px auto 16px;
-    }
-    .wheel-ptr {
-      position: absolute;
-      top: -10px; left: 50%;
-      transform: translateX(-50%);
-      width: 0; height: 0;
-      border-left: 11px solid transparent;
-      border-right: 11px solid transparent;
-      border-top: 20px solid #fbbf24;
-      z-index: 10;
-      filter: drop-shadow(0 3px 4px rgba(0,0,0,0.7));
-    }
-    .wheel-disc {
-      width: 100%;
-      height: 100%;
-      border-radius: 50%;
-      border: 5px solid #334155;
-      box-shadow: 0 0 24px rgba(0,0,0,0.6), inset 0 0 18px rgba(0,0,0,0.45);
-      transition: transform 4.2s cubic-bezier(0.15, 0.85, 0.2, 1);
-      position: relative;
-      overflow: hidden;
-    }
-    .wheel-disc.daily {
-      background: conic-gradient(
-        #334155 0deg 60deg,
-        #2563eb 60deg 120deg,
-        #059669 120deg 180deg,
-        #7c3aed 180deg 240deg,
-        #d97706 240deg 300deg,
-        #dc2626 300deg 360deg
-      );
-    }
-    .wheel-disc.vip {
-      border-color: #fbbf24;
-      background: conic-gradient(
-        #1e293b 0deg 51.4deg,
-        #1d4ed8 51.4deg 102.8deg,
-        #047857 102.8deg 154.2deg,
-        #b45309 154.2deg 205.7deg,
-        #0284c7 205.7deg 257.1deg,
-        #7e22ce 257.1deg 308.5deg,
-        #f59e0b 308.5deg 360deg
-      );
-    }
-    .wheel-hub {
-      position: absolute;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      background: #0f172a;
-      border: 3px solid #fbbf24;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--gold);
-      z-index: 6;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 10px;
-    }
-    .card h3 { margin: 0 0 8px; font-size: 15px; }
-    .shop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .dragon-card {
-      background: linear-gradient(180deg, rgba(30, 41, 59, 0.9), rgba(10, 16, 30, 0.98));
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 16px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 4px;
-    }
-    .dragon-card.rare { border-color: rgba(56, 189, 248, 0.55); }
-    .dragon-card.epic { border-color: rgba(192, 132, 252, 0.65); }
-    .dragon-card.legendary { border-color: rgba(251, 191, 36, 0.85); background: linear-gradient(180deg, rgba(78, 48, 12, 0.6), rgba(10, 16, 30, 0.98)); }
-    .rarity-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); }
-    .rarity-badge.common { color: #fca5a5; }
-    .rarity-badge.rare { color: #7dd3fc; }
-    .rarity-badge.epic { color: #d8b4fe; }
-    .rarity-badge.legendary { color: #fde047; }
-    .dragon-name { font-weight: 700; font-size: 13px; }
-    .dragon-meta { font-size: 11px; color: var(--muted); }
-    .dragon-owned { font-size: 11px; color: var(--ok); font-weight: 600; }
-
-    button {
-      background: linear-gradient(135deg, #3b82f6, #2563eb);
-      color: #fff;
-      border: 0;
-      border-radius: 12px;
-      padding: 10px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-      width: 100%;
-    }
-    button.gold { background: linear-gradient(135deg, #fbbf24, #d97706); color: #0f172a; }
-    button.purple { background: linear-gradient(135deg, #a855f7, #7e22ce); color: #fff; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    input {
-      width: 100%;
-      padding: 10px;
-      border-radius: 12px;
-      border: 1px solid #334155;
-      background: #070d1c;
-      color: #fff;
-      margin: 5px 0 9px;
-      font-size: 13px;
-    }
-    .addr-box {
-      background: #070d1c;
-      border: 1px dashed rgba(251, 191, 36, 0.55);
-      border-radius: 12px;
-      padding: 9px;
-      font-size: 12px;
-      word-break: break-all;
-      color: var(--gold);
-      margin: 8px 0;
-    }
-    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-    .stat-box { background: #070d1c; border-radius: 10px; padding: 8px; text-align: center; }
-    .stat-box span { display: block; font-size: 10px; color: var(--muted); }
-    .stat-box strong { font-size: 13px; color: var(--gold); }
-    .muted { color: var(--muted); font-size: 12px; }
-    .tx { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; margin-top: 8px; font-size: 12px; }
-    .nav {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: rgba(5, 9, 20, 0.96);
-      border-top: 1px solid var(--border);
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 2px;
-      padding: 8px 4px 12px;
-      z-index: 20;
-    }
-    .nav button {
-      background: transparent;
-      color: var(--muted);
-      padding: 5px 2px;
-      font-size: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-    }
-    .nav button.active { color: #fff; background: rgba(59, 130, 246, 0.24); }
-    .nav svg { width: 17px; height: 17px; }
+    :root{--bg:#050914;--card:rgba(13,21,38,.94);--border:rgba(148,163,184,.16);--gold:#fbbf24;--ok:#34d399;--err:#f87171;--muted:#94a3b8}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{font-family:system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 50% 0%,#1e3a8a 0%,#09132b 45%,var(--bg) 100%);color:#f8fafc;margin:0;padding:10px 10px 90px;min-height:100vh;overflow-x:hidden}
+    .hud{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px 14px;margin-bottom:6px}
+    .hud span{display:block;font-size:11px;color:var(--muted)}.hud strong{font-size:16px;color:var(--gold)}
+    .pill{display:inline-block;font-size:10px;background:rgba(52,211,153,.16);color:var(--ok);border:1px solid rgba(52,211,153,.4);padding:1px 6px;border-radius:999px;margin-left:4px}
+    .status-bar{font-size:12px;text-align:center;min-height:18px;margin-bottom:6px;color:var(--muted)}.ok{color:var(--ok)}.err{color:var(--err)}
+    .tab{display:none}.tab.active{display:block}
+    .farm-stage{position:relative;height:420px;border-radius:24px;border:1px solid rgba(147,197,253,.25);background:radial-gradient(circle at 50% 18%,rgba(251,191,36,.22),transparent 46%),linear-gradient(180deg,#172554 0%,#0f172a 58%,#020617 100%);overflow:hidden;box-shadow:inset 0 0 60px rgba(0,0,0,.6),0 18px 36px rgba(0,0,0,.45)}
+    .top-bar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:6px;z-index:8}
+    .mini-flock{display:flex;gap:4px;flex-wrap:wrap;max-width:66%}.mini-pill{background:rgba(2,6,23,.85);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 8px;font-size:10px}
+    .top-btns{display:flex;gap:5px}.sync-btn{width:auto;padding:5px 10px;font-size:11px;border-radius:999px;background:rgba(15,23,42,.9);border:1px solid rgba(148,163,184,.35);color:#fff}
+    .city-wrap{position:relative;width:344px;height:330px;margin:40px auto 0;animation:cityFloat 5s ease-in-out infinite}
+    @keyframes cityFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+    .resident{position:absolute;cursor:pointer;transform-origin:bottom center;filter:drop-shadow(0 10px 12px rgba(0,0,0,.6));animation:dragonHover 3s ease-in-out infinite;z-index:5}
+    .resident.jump{animation:dragonJump .45s ease}
+    @keyframes dragonHover{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-6px) scale(1.04)}}
+    @keyframes dragonJump{0%{transform:translateY(0) scale(1)}45%{transform:translateY(-20px) scale(1.12)}100%{transform:translateY(0) scale(1)}}
+    .res-badge{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:rgba(2,6,23,.95);border:1px solid rgba(251,191,36,.75);color:var(--gold);font-size:10px;font-weight:700;padding:1px 7px;border-radius:999px}
+    .farm-badge{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(2,6,23,.88);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:5px 14px;font-size:11px;white-space:nowrap;z-index:8}
+    .floating-gain{position:fixed;left:50%;top:42%;transform:translate(-50%,0);font-size:20px;font-weight:800;color:var(--gold);text-shadow:0 4px 12px #000;pointer-events:none;z-index:60;animation:riseFade 1.2s ease-out forwards}
+    @keyframes riseFade{0%{opacity:0;transform:translate(-50%,10px) scale(.85)}20%{opacity:1;transform:translate(-50%,-6px) scale(1.08)}100%{opacity:0;transform:translate(-50%,-72px) scale(1)}}
+    .wheel-box{position:relative;width:206px;height:206px;margin:12px auto 14px}
+    .wheel-ptr{position:absolute;top:-10px;left:50%;transform:translateX(-50%);border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #fbbf24;z-index:10}
+    .wheel-disc{width:100%;height:100%;border-radius:50%;border:5px solid #334155;transition:transform 4.2s cubic-bezier(.15,.85,.2,1);position:relative}
+    .wheel-disc.daily{background:conic-gradient(#334155 0 60deg,#2563eb 60deg 120deg,#059669 120deg 180deg,#7c3aed 180deg 240deg,#d97706 240deg 300deg,#dc2626 300deg 360deg)}
+    .wheel-disc.vip{border-color:#fbbf24;background:conic-gradient(#1e293b 0 51.4deg,#1d4ed8 51.4deg 102.8deg,#047857 102.8deg 154.2deg,#b45309 154.2deg 205.7deg,#0284c7 205.7deg 257.1deg,#7e22ce 257.1deg 308.5deg,#f59e0b 308.5deg 360deg)}
+    .wheel-hub{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;background:#0f172a;border:3px solid #fbbf24;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--gold);z-index:6}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:13px;margin-bottom:10px}
+    .card h3{margin:0 0 8px;font-size:15px}
+    .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .dragon-card{background:linear-gradient(180deg,rgba(30,41,59,.9),rgba(10,16,30,.98));border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
+    button{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border:0;border-radius:12px;padding:10px;font-weight:700;font-size:13px;cursor:pointer;width:100%}
+    button.gold{background:linear-gradient(135deg,#fbbf24,#d97706);color:#0f172a}button.purple{background:linear-gradient(135deg,#a855f7,#7e22ce)}button:disabled{opacity:.45;cursor:not-allowed}
+    input,select{width:100%;padding:9px;border-radius:12px;border:1px solid #334155;background:#070d1c;color:#fff;margin:5px 0 8px;font-size:13px}
+    .addr-box{background:#070d1c;border:1px dashed rgba(251,191,36,.55);border-radius:12px;padding:9px;font-size:12px;word-break:break-all;color:var(--gold);margin:8px 0}
+    .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}.stat-box{background:#070d1c;border-radius:10px;padding:8px;text-align:center}.stat-box span{display:block;font-size:10px;color:var(--muted)}.stat-box strong{font-size:13px;color:var(--gold)}
+    .muted{color:var(--muted);font-size:12px}.tx{border-top:1px solid rgba(255,255,255,.08);padding-top:8px;margin-top:8px;font-size:12px}
+    .streak-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:8px 0}.streak-day{background:#070d1c;border-radius:8px;padding:6px 2px;text-align:center;font-size:10px}.streak-day.done{border:1px solid var(--ok);color:var(--ok)}
+    .nav{position:fixed;left:0;right:0;bottom:0;background:rgba(5,9,20,.96);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:8px 2px 12px;z-index:20}
+    .nav button{background:transparent;color:var(--muted);padding:5px 1px;font-size:9px}.nav button.active{color:#fff;background:rgba(59,130,246,.24)}
   </style>
 </head>
 <body>
   <div class="hud">
-    <div>
-      <span>Bakiye</span>
-      <strong id="balance">0 DC</strong>
-    </div>
-    <div style="text-align:right;">
-      <span>Saatlik Üretim <span id="boostPill" class="boost-pill" style="display:none;">+%0</span></span>
-      <strong id="hourly" style="color:#34d399;">0 DC/saat</strong>
-    </div>
+    <div><span>Bakiye</span><strong id="balance">0 DC</strong></div>
+    <div style="text-align:right;"><span>Saatlik Üretim <span id="boostPill" class="pill" style="display:none;">+%0</span></span><strong id="hourly" style="color:#34d399;">0 DC/saat</strong></div>
   </div>
   <div id="status" class="status-bar">Hazır</div>
 
-  <!-- 1. EJDERHA ŞEHRİ -->
   <div id="tab-farm" class="tab active">
     <div class="farm-stage">
       <div class="top-bar">
@@ -357,25 +70,19 @@
           <defs>
             <linearGradient id="rockL" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#475569"/><stop offset="100%" stop-color="#1e293b"/></linearGradient>
             <linearGradient id="rockR" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#64748b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient>
-            <linearGradient id="citadelGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/></linearGradient>
-            <linearGradient id="waterFall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0.1"/></linearGradient>
+            <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/></linearGradient>
           </defs>
-          <!-- Yüzen Kaya Tabanı ve Şelale -->
-          <polygon points="24,180 172,232 172,324 72,272" fill="url(#rockL)" />
-          <polygon points="320,180 172,232 172,324 272,272" fill="url(#rockR)" />
-          <polygon points="154,218 190,218 184,322 160,322" fill="url(#waterFall)" />
-          <!-- Şehir Terası -->
-          <ellipse cx="172" cy="184" rx="152" ry="56" fill="#0f3d21" />
-          <ellipse cx="172" cy="176" rx="150" ry="52" fill="url(#citadelGrass)" />
-          <!-- Arka Plan Ejderha Kalesi -->
-          <rect x="148" y="96" width="48" height="44" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5" />
-          <polygon points="142,96 172,66 202,96" fill="#b45309" />
-          <rect x="164" y="114" width="16" height="26" rx="8" fill="#0f172a" />
-          <!-- 4 Özel Element Habitatı -->
-          <ellipse cx="86" cy="206" rx="34" ry="13" fill="#7f1d1d" stroke="#ef4444" stroke-width="1.5" />
-          <ellipse cx="78" cy="150" rx="32" ry="12" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.5" />
-          <ellipse cx="264" cy="196" rx="34" ry="13" fill="#4c1d95" stroke="#c084fc" stroke-width="1.5" />
-          <ellipse cx="172" cy="150" rx="38" ry="14" fill="#78350f" stroke="#fbbf24" stroke-width="2" />
+          <polygon points="24,180 172,232 172,324 72,272" fill="url(#rockL)"/>
+          <polygon points="320,180 172,232 172,324 272,272" fill="url(#rockR)"/>
+          <polygon points="154,218 190,218 184,322 160,322" fill="#38bdf8" opacity=".45"/>
+          <ellipse cx="172" cy="184" rx="152" ry="56" fill="#0f3d21"/>
+          <ellipse cx="172" cy="176" rx="150" ry="52" fill="url(#grass)"/>
+          <rect x="148" y="96" width="48" height="44" rx="4" fill="#334155" stroke="#94a3b8"/>
+          <polygon points="142,96 172,66 202,96" fill="#b45309"/>
+          <ellipse cx="86" cy="206" rx="34" ry="13" fill="#7f1d1d" stroke="#ef4444"/>
+          <ellipse cx="78" cy="150" rx="32" ry="12" fill="#0c4a6e" stroke="#38bdf8"/>
+          <ellipse cx="264" cy="196" rx="34" ry="13" fill="#4c1d95" stroke="#c084fc"/>
+          <ellipse cx="172" cy="150" rx="38" ry="14" fill="#78350f" stroke="#fbbf24"/>
         </svg>
         <div id="islandResidents"></div>
       </div>
@@ -387,68 +94,78 @@
     </div>
   </div>
 
-  <!-- 2. MAĞAZA & STRATEJİ -->
   <div id="tab-shop" class="tab">
-    <div class="card" style="padding:10px 14px;">
-      <div style="font-size:12px;color:#fde047;font-weight:700;">Stratejik Bonuslar</div>
-      <div class="muted" style="margin-top:3px;">• 4 tür ejderha = <b>+%15 Şehir Sinerjisi</b><br>• $50 / $250 / $1000 yatırım = <b>+%5 / +%12 / +%25 VIP Boost</b></div>
-    </div>
     <div class="card">
-      <h3>Ejderha Mağazası (~1 Yıl Amorti)</h3>
-      <div id="shop" class="shop-grid"></div>
+      <div style="font-size:12px;color:#fde047;font-weight:700;">Stratejik Bonuslar</div>
+      <div class="muted">4 tür ejderha = +%15 Sinerji • $50/$250/$1000 yatırım = +%5/+%12/+%25 VIP Boost</div>
     </div>
+    <div class="card"><h3>Ejderha Mağazası</h3><div id="shop" class="shop-grid"></div></div>
   </div>
 
-  <!-- 3. GERÇEK DÖNEN ÇARKLAR -->
+  <div id="tab-events" class="tab">
+    <div class="card">
+      <h3>Ejderha Festivali</h3>
+      <p class="muted" id="festInfo">Aktif üretim çarpanı yükleniyor...</p>
+      <div style="font-size:13px;font-weight:700;margin-top:8px;">7 Günlük Seri Ödülü</div>
+      <div class="streak-row" id="streakRow"></div>
+      <button class="gold" id="streakBtn" type="button" onclick="claimStreak()">Günlük Seri Bonusu Al</button>
+    </div>
+    <div class="card">
+      <h3>Haftalık Yatırım Hedefi</h3>
+      <p class="muted">100 USDT toplama yatırımda +1 VIP Çark bileti kazan.</p>
+      <button class="purple" id="weeklyBtn" type="button" onclick="claimWeekly()">Haftalık Bileti Al</button>
+    </div>
+    <div class="card">
+      <h3>Referans & Davet Sistemi</h3>
+      <p class="muted">Davet edilenin ilk onaylı yatırımında %5 komisyon + 2.500 DC hoş geldin bonusu.</p>
+      <div class="addr-box" id="refLink">Yükleniyor...</div>
+      <button type="button" onclick="copyRef()">Davet Linkini Kopyala</button>
+      <div class="stat-grid" style="margin-top:8px;">
+        <div class="stat-box"><span>Davet</span><strong id="refCount">0</strong></div>
+        <div class="stat-box"><span>Komisyon</span><strong id="refEarn">$0</strong></div>
+        <div class="stat-box"><span>Yatırım</span><strong id="myDep">$0</strong></div>
+      </div>
+    </div>
+  </div>
   <div id="tab-wheel" class="tab">
     <div class="card" style="text-align:center;">
       <h3>Günlük Şans Çarkı</h3>
-      <div class="wheel-box">
-        <div class="wheel-ptr"></div>
-        <div id="dailyWheel" class="wheel-disc daily"></div>
-        <div class="wheel-hub">DC</div>
-      </div>
+      <div class="wheel-box"><div class="wheel-ptr"></div><div id="dailyWheel" class="wheel-disc daily"></div><div class="wheel-hub">DC</div></div>
       <p class="muted" id="spinInfo">24 saatte bir ücretsiz çevir</p>
       <button class="gold" id="spinBtn" type="button" onclick="spinWheel()">Ücretsiz Çarkı Çevir</button>
-      <p class="muted" id="wheelResult" style="margin-top:8px;">Ödüller: Boş, 25, 50, 100, 200, 500 DC</p>
+      <p class="muted" id="wheelResult" style="margin-top:8px;">Boş, 25, 50, 100, 200, 500 DC</p>
     </div>
-    <div class="card" style="text-align:center;border-color:rgba(251,191,36,0.5);">
+    <div class="card" style="text-align:center;border-color:rgba(251,191,36,.5);">
       <h3 style="color:#fde047;">VIP Ejderha Çarkı</h3>
-      <div class="wheel-box">
-        <div class="wheel-ptr"></div>
-        <div id="vipWheel" class="wheel-disc vip"></div>
-        <div class="wheel-hub">VIP</div>
-      </div>
-      <p style="font-size:14px;margin:4px 0;">VIP Biletin: <strong id="vipCount" style="color:var(--gold);">0</strong></p>
+      <div class="wheel-box"><div class="wheel-ptr"></div><div id="vipWheel" class="wheel-disc vip"></div><div class="wheel-hub">VIP</div></div>
+      <p style="margin:4px 0;">VIP Biletin: <strong id="vipCount" style="color:var(--gold);">0</strong></p>
       <button class="purple" id="vipSpinBtn" type="button" onclick="spinVip()">VIP Çarkı Çevir (1 Bilet)</button>
-      <p class="muted" id="vipResult" style="margin-top:8px;">Her $100 yatırıma 1 bilet • Kadim Draco şansı!</p>
+      <p class="muted" id="vipResult" style="margin-top:8px;">1.000-10.000 DC veya Rare/Epic/Legendary ejderha</p>
     </div>
   </div>
 
-  <!-- 4. YATIR -->
   <div id="tab-deposit" class="tab">
     <div class="card">
       <h3>USDT (TRC20) Yatır</h3>
-      <p class="muted" style="margin:0;">1 USDT = 1.000 DC • Her $100 = +1 VIP Bilet + VIP Boost</p>
-      <div class="addr-box" id="depAddr">Yükleniyor...</div>
-      <button type="button" onclick="copyDepositAddr()" style="margin-bottom:10px;">Adresi Kopyala</button>
+      <p class="muted" style="margin:0;">Min 10 USDT • 1 USDT = 1.000 DC • Her $100 = +1 VIP Bilet</p>
+      <div class="addr-box" id="depAddr">TN6kwoyrf3KD8HRUP6ikZA92eSXpa4CpFR</div>
+      <button type="button" onclick="copyAddr()" style="margin-bottom:10px;">Adresi Kopyala</button>
       <label class="muted">Tutar (USDT)</label>
-      <input id="depUsdt" type="number" min="1" step="1" placeholder="Örn: 100" />
-      <label class="muted">İşlem Kodu (TXID)</label>
-      <input id="depTxid" type="text" placeholder="TRC20 TXID yapıştır" />
+      <input id="depUsdt" type="number" min="10" step="1" placeholder="Min 10 USDT" />
+      <label class="muted">TXID</label>
+      <input id="depTxid" type="text" placeholder="TRC20 işlem kodu" />
       <button class="gold" id="depBtn" type="button" onclick="sendDeposit()">Yatırım Bildirimi Gönder</button>
       <div id="deposits"></div>
     </div>
   </div>
 
-  <!-- 5. ÇEKİM -->
   <div id="tab-withdraw" class="tab">
     <div class="card">
       <h3>USDT (TRC20) Çekim</h3>
       <label class="muted">Çekilecek DC (1000 DC = 1 USDT)</label>
       <input id="dcAmount" type="number" min="1000" step="100" value="1000" oninput="calcUsdt()" />
       <p style="margin:0 0 8px;">Tahmini: <strong id="usdtOut" style="color:var(--ok);">1.00 USDT</strong></p>
-      <label class="muted">TRC20 Cüzdan Adresi</label>
+      <label class="muted">TRC20 Adresi</label>
       <input id="trc20" type="text" placeholder="T..." oninput="validateTrc20()" />
       <p class="muted" id="addrMsg">T ile başlayan 34 karakter.</p>
       <button id="withdrawBtn" type="button" onclick="requestWithdraw()">Çekim Talebi Oluştur</button>
@@ -456,310 +173,140 @@
     </div>
   </div>
 
-  <!-- 6. DETAYLI ADMIN PANELİ -->
   <div id="tab-admin" class="tab">
     <div class="card">
-      <h3>Admin Yönetim Paneli</h3>
+      <h3>Admin Paneli</h3>
       <div class="stat-grid">
-        <div class="stat-box"><span>Toplam Üye</span><strong id="admUsers">0</strong></div>
-        <div class="stat-box"><span>Toplam Yatırım</span><strong id="admTotDep">$0</strong></div>
-        <div class="stat-box"><span>Dolaşımdaki DC</span><strong id="admTotBal">0</strong></div>
+        <div class="stat-box"><span>Üye</span><strong id="admUsers">0</strong></div>
+        <div class="stat-box"><span>Yatırım</span><strong id="admTotDep">$0</strong></div>
+        <div class="stat-box"><span>DC</span><strong id="admTotBal">0</strong></div>
       </div>
-      <label class="muted">Hızlı Bakiye / VIP / Yatırım Tanımla</label>
-      <input id="admTarget" type="number" placeholder="Kullanıcı TG ID" />
       <div style="display:flex;gap:6px;">
-        <input id="admDc" type="number" placeholder="+DC" />
-        <input id="admVip" type="number" placeholder="+VIP" />
-        <input id="admDep" type="number" placeholder="+$Yatırım" />
+        <input id="admMult" type="number" step="0.05" value="1.25" placeholder="Çarpan" />
+        <button type="button" onclick="saveSettings()">Etkinlik Kaydet</button>
       </div>
-      <button class="gold" type="button" onclick="adminGive()">Kullanıcıya Ekle</button>
+      <input id="admSearch" type="text" placeholder="Üye ara (TG ID veya kullanıcı adı)" oninput="loadAdmin()" />
+      <div id="admUsersList" class="muted">Yükleniyor...</div>
     </div>
-    <div class="card"><h3>Bekleyen Yatırımlar</h3><div id="admDeps" class="muted">Yükleniyor...</div></div>
-    <div class="card"><h3>Bekleyen Çekimler</h3><div id="admWds" class="muted">Yükleniyor...</div></div>
+    <div class="card"><h3>Bekleyen Yatırımlar</h3><div id="admDeps" class="muted"></div></div>
+    <div class="card"><h3>Bekleyen Çekimler</h3><div id="admWds" class="muted"></div></div>
   </div>
 
   <div class="nav">
-    <button class="active" type="button" onclick="switchTab('farm',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18M5 18V9l7-5 7 5v9"/></svg><span>Şehir</span></button>
-    <button type="button" onclick="switchTab('shop',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2 3 6v14h18V6l-3-4Z"/></svg><span>Mağaza</span></button>
-    <button type="button" onclick="switchTab('wheel',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/></svg><span>Çark</span></button>
-    <button type="button" onclick="switchTab('deposit',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 19h16"/></svg><span>Yatır</span></button>
-    <button type="button" onclick="switchTab('withdraw',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg><span>Çekim</span></button>
+    <button class="active" type="button" onclick="switchTab('farm',this)">Şehir</button>
+    <button type="button" onclick="switchTab('shop',this)">Mağaza</button>
+    <button type="button" onclick="switchTab('events',this)">Etkinlik</button>
+    <button type="button" onclick="switchTab('wheel',this)">Çark</button>
+    <button type="button" onclick="switchTab('deposit',this)">Yatır</button>
+    <button type="button" onclick="switchTab('withdraw',this)">Çekim</button>
   </div>
   <script>
-    const API_BASE = "https://dracomint-bot.onrender.com";
-    const RATE = 1000;
+    const API_BASE = "https://dracomint-bot.onrender.com", RATE = 1000;
+    const STREAK_VALS = [100, 200, 350, 500, 750, 1000, 2000];
     const DRAGONS = [
-      { id: "common", name: "Köz Ejderi", tag: "Common", cost: 5000, rate: 0.55, c1: "#f97316", c2: "#dc2626", c3: "#7f1d1d", eye: "#fef08a", slot: { left: "44px", top: "144px", size: 84, delay: "0s" } },
-      { id: "rare", name: "Buzul Ejderi", tag: "Rare", cost: 25000, rate: 2.90, c1: "#7dd3fc", c2: "#0284c7", c3: "#0c4a6e", eye: "#e0f2fe", slot: { left: "38px", top: "84px", size: 80, delay: "-0.8s" } },
-      { id: "epic", name: "Fırtına Ejderi", tag: "Epic", cost: 100000, rate: 12.20, c1: "#d8b4fe", c2: "#7e22ce", c3: "#3b0764", eye: "#fde047", slot: { left: "222px", top: "132px", size: 84, delay: "-1.5s" } },
-      { id: "legendary", name: "Kadim Draco", tag: "Legendary", cost: 500000, rate: 65.00, c1: "#fef08a", c2: "#d97706", c3: "#78350f", eye: "#ffffff", slot: { left: "124px", top: "68px", size: 96, delay: "-2.2s" } }
+      {id:"common",name:"Köz Ejderi",tag:"Common",cost:5000,rate:3.47,c1:"#f97316",c2:"#dc2626",c3:"#7f1d1d",eye:"#fef08a",slot:{left:"44px",top:"144px",size:84,delay:"0s"}},
+      {id:"rare",name:"Buzul Ejderi",tag:"Rare",cost:25000,rate:17.36,c1:"#7dd3fc",c2:"#0284c7",c3:"#0c4a6e",eye:"#e0f2fe",slot:{left:"38px",top:"84px",size:80,delay:"-.8s"}},
+      {id:"epic",name:"Fırtına Ejderi",tag:"Epic",cost:100000,rate:69.44,c1:"#d8b4fe",c2:"#7e22ce",c3:"#3b0764",eye:"#fde047",slot:{left:"222px",top:"132px",size:84,delay:"-1.5s"}},
+      {id:"legendary",name:"Kadim Draco",tag:"Legendary",cost:500000,rate:347.22,c1:"#fef08a",c2:"#d97706",c3:"#78350f",eye:"#fff",slot:{left:"124px",top:"68px",size:96,delay:"-2.2s"}}
     ];
-
     const tg = window.Telegram && window.Telegram.WebApp;
-    try { if (tg) { tg.ready(); tg.expand(); } } catch (_) {}
+    try{if(tg){tg.ready();tg.expand();}}catch(_){}
     const initData = (tg && tg.initData) || "";
+    let state = {balance:0,hourly:0,boost_pct:0,festival_mult:1,owned:{},last_collect:0,last_spin:0,vip_tickets:0,total_deposited:0,ref_link:"",ref_count:0,ref_earnings:0,streak_day:0,last_streak:0,weekly_claimed:0,is_admin:false,deposit_address:"TN6kwoyrf3KD8HRUP6ikZA92eSXpa4CpFR",min_deposit:10,withdrawals:[],deposits:[]};
+    let busy=false,svgSeq=0,dailyRot=0,vipRot=0;
 
-    let state = { balance: 0, hourly: 0, boost_pct: 0, owned: {}, last_collect: 0, last_spin: 0, vip_tickets: 0, is_admin: false, deposit_address: "", withdrawals: [], deposits: [] };
-    let busy = false, svgSeq = 0, dailyRot = 0, vipRot = 0;
-
-    function dragonSVG(d, size = 80) {
-      const gid = `ep_${d.id}_${++svgSeq}`;
-      const crown = d.id === "legendary" ? `<polygon points="62,34 72,12 80,28 88,12 98,34" fill="#fef08a" stroke="#b45309" stroke-width="2"/>` : "";
-      return `
-        <svg viewBox="0 0 160 150" width="${size}" height="${size}">
-          <defs>
-            <linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="${d.c1}"/><stop offset="55%" stop-color="${d.c2}"/><stop offset="100%" stop-color="${d.c3}"/>
-            </linearGradient>
-          </defs>
-          <!-- Keskin Ejderha Kanatları -->
-          <path d="M56 78 L8 26 L22 72 L10 92 L52 98 Z" fill="${d.c3}" stroke="${d.c1}" stroke-width="2"/>
-          <path d="M104 78 L152 26 L138 72 L150 92 L108 98 Z" fill="${d.c3}" stroke="${d.c1}" stroke-width="2"/>
-          <!-- Zırhlı Gövde ve Kuyruk -->
-          <path d="M102 118 Q138 128 144 96 L152 104 L138 82" fill="none" stroke="url(#${gid})" stroke-width="9" stroke-linecap="round"/>
-          <path d="M52 124 Q80 144 108 124 L100 80 L60 80 Z" fill="url(#${gid})"/>
-          <path d="M68 92 L80 128 L92 92 Z" fill="${d.c1}" opacity="0.65"/>
-          <!-- Keskin Baş ve Boynuzlar -->
-          <polygon points="58,48 36,14 70,38" fill="#e2e8f0"/>
-          <polygon points="102,48 124,14 90,38" fill="#e2e8f0"/>
-          <polygon points="52,58 80,32 108,58 94,88 80,96 66,88" fill="url(#${gid})" stroke="${d.c3}" stroke-width="2"/>
-          ${crown}
-          <!-- Parlayan Vahşi Gözler -->
-          <polygon points="60,58 74,62 64,68" fill="${d.eye}"/>
-          <polygon points="100,58 86,62 96,68" fill="${d.eye}"/>
-          <path d="M70 80 L80 86 L90 80" fill="none" stroke="#0f172a" stroke-width="2.5"/>
-        </svg>`;
+    function dragonSVG(d,size=80){
+      const gid=`ep_${d.id}_${++svgSeq}`;
+      const crown=d.id==="legendary"?`<polygon points="62,34 72,12 80,28 88,12 98,34" fill="#fef08a" stroke="#b45309" stroke-width="2"/>`:"";
+      return `<svg viewBox="0 0 160 150" width="${size}" height="${size}"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${d.c1}"/><stop offset="55%" stop-color="${d.c2}"/><stop offset="100%" stop-color="${d.c3}"/></linearGradient></defs><path d="M56 78 L8 26 L22 72 L10 92 L52 98 Z" fill="${d.c3}" stroke="${d.c1}" stroke-width="2"/><path d="M104 78 L152 26 L138 72 L150 92 L108 98 Z" fill="${d.c3}" stroke="${d.c1}" stroke-width="2"/><path d="M102 118 Q138 128 144 96 L152 104 L138 82" fill="none" stroke="url(#${gid})" stroke-width="9" stroke-linecap="round"/><path d="M52 124 Q80 144 108 124 L100 80 L60 80 Z" fill="url(#${gid})"/><polygon points="58,48 36,14 70,38" fill="#e2e8f0"/><polygon points="102,48 124,14 90,38" fill="#e2e8f0"/><polygon points="52,58 80,32 108,58 94,88 80,96 66,88" fill="url(#${gid})" stroke="${d.c3}" stroke-width="2"/>${crown}<polygon points="60,58 74,62 64,68" fill="${d.eye}"/><polygon points="100,58 86,62 96,68" fill="${d.eye}"/></svg>`;
     }
-
-    function switchTab(n, b) {
-      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      document.getElementById(`tab-${n}`).classList.add("active");
-      document.querySelectorAll(".nav button").forEach(x => x.classList.remove("active"));
-      if (b) b.classList.add("active");
+    function switchTab(n,b){document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));document.getElementById(`tab-${n}`).classList.add("active");document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));if(b)b.classList.add("active");}
+    function setStatus(m,e=false){const el=document.getElementById("status");el.textContent=m;el.className=`status-bar ${e?"err":"ok"}`;}
+    function spawnGain(t){const el=document.createElement("div");el.className="floating-gain";el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),1250);}
+    const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),r=s%60;return h?`${h}sa ${m}dk`:`${m}dk ${r}sn`;};
+    async function api(p,m="GET",b=null){
+      if(!initData)throw new Error("Telegram içinden açın.");
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+      try{const o={method:m,signal:c.signal,headers:{"Content-Type":"application/json","X-Telegram-Init-Data":initData}};if(b!==null)o.body=JSON.stringify(b);const r=await fetch(`${API_BASE}${p}`,o);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||`HTTP_${r.status}`);return d;}
+      catch(e){throw new Error(e.name==="AbortError"?"Sunucu uyanıyor, Yenile'ye bas.":e.message);}finally{clearTimeout(t);}
     }
-
-    function setStatus(m, e = false) {
-      const el = document.getElementById("status");
-      el.textContent = m;
-      el.className = `status-bar ${e ? "err" : "ok"}`;
+    async function runAction(fn,okMsg,cb){if(busy)return;busy=true;updateControls();setStatus("İşleniyor...");try{const res=await fn();state=res;if(cb)await cb(res);render();if(okMsg)setStatus(okMsg);}catch(e){setStatus(e.message||"Hata",true);}finally{busy=false;updateControls();}}
+    const syncState=(m=false)=>runAction(()=>api("/api/state"),m?"Güncellendi.":"");
+    const buyDragon=id=>runAction(()=>api("/api/buy","POST",{dragon_id:id}),"Ejderha şehre yerleşti!",()=>spawnGain("Yeni Ejderha!"));
+    const claimHourly=()=>runAction(()=>api("/api/claim","POST",{}),"Saatlik üretim toplandı!",n=>{if(n.claimed>0)spawnGain(`+${n.claimed} DC`);});
+    const claimStreak=()=>runAction(()=>api("/api/streak","POST",{}),"Seri bonusu alındı!",n=>spawnGain(`+${n.streak_reward} DC`));
+    const claimWeekly=()=>runAction(()=>api("/api/weekly_claim","POST",{}),"Haftalık VIP bilet eklendi!",()=>spawnGain("+1 VIP Bilet"));
+    function spinWheel(){runAction(()=>api("/api/spin","POST",{}),"",async n=>{const deg=360/6;dailyRot+=1440+(360-(Number(n.spin_index||0)*deg+deg/2))-(dailyRot%360);document.getElementById("dailyWheel").style.transform=`rotate(${dailyRot}deg)`;await new Promise(r=>setTimeout(r,4300));document.getElementById("wheelResult").textContent=`Sonuç: ${n.spin_label}`;spawnGain(n.spin_label);});}
+    function spinVip(){runAction(()=>api("/api/vip_spin","POST",{}),"",async n=>{const deg=360/7;vipRot+=1800+(360-(Number(n.vip_index||0)*deg+deg/2))-(vipRot%360);document.getElementById("vipWheel").style.transform=`rotate(${vipRot}deg)`;await new Promise(r=>setTimeout(r,4300));document.getElementById("vipResult").textContent=`Kazandın: ${n.vip_reward}`;spawnGain(n.vip_reward);});}
+    function copyAddr(){navigator.clipboard.writeText(state.deposit_address||"TN6kwoyrf3KD8HRUP6ikZA92eSXpa4CpFR").then(()=>setStatus("Adres kopyalandı!"));}
+    function copyRef(){navigator.clipboard.writeText(state.ref_link||"").then(()=>setStatus("Davet linki kopyalandı!"));}
+    function sendDeposit(){
+      const usdt=Number(document.getElementById("depUsdt").value||0),txid=document.getElementById("depTxid").value.trim();
+      if(usdt<Number(state.min_deposit||10)||txid.length<10)return setStatus("Min 10 USDT ve geçerli TXID gir.",true);
+      runAction(()=>api("/api/deposit","POST",{usdt_amount:usdt,txid}),"Yatırım bildirimi alındı.",()=>{document.getElementById("depUsdt").value="";document.getElementById("depTxid").value="";});
     }
-
-    function spawnGain(t) {
-      const el = document.createElement("div");
-      el.className = "floating-gain";
-      el.textContent = t;
-      document.body.appendChild(el);
-      setTimeout(() => el.remove(), 1250);
+    function calcUsdt(){document.getElementById("usdtOut").textContent=`${(Math.max(0,Number(document.getElementById("dcAmount").value||0))/RATE).toFixed(2)} USDT`;}
+    function validateTrc20(){const a=document.getElementById("trc20").value.trim(),ok=/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a),el=document.getElementById("addrMsg");el.textContent=ok?"Geçerli TRC20.":"Geçersiz TRC20.";el.className=ok?"ok":"err";return ok;}
+    function requestWithdraw(){
+      const dc=Number(document.getElementById("dcAmount").value||0),a=document.getElementById("trc20").value.trim();
+      if(!validateTrc20()||dc<1000)return setStatus("Geçerli adres ve min 1000 DC gir.",true);
+      runAction(()=>api("/api/withdraw","POST",{dc_amount:dc,trc20_address:a}),"Çekim talebi alındı.");
     }
-
-    const fmt = s => {
-      s = Math.max(0, Math.floor(s));
-      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-      return h ? `${h}sa ${m}dk` : `${m}dk ${r}sn`;
-    };
-
-    async function api(p, m = "GET", b = null) {
-      if (!initData) throw new Error("Oyunu Telegram içinden açın.");
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
-      try {
-        const o = { method: m, signal: c.signal, headers: { "Content-Type": "application/json", "X-Telegram-Init-Data": initData } };
-        if (b !== null) o.body = JSON.stringify(b);
-        const r = await fetch(`${API_BASE}${p}`, o);
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(d.error || `HTTP_${r.status}`);
-        return d;
-      } catch (e) {
-        throw new Error(e.name === "AbortError" ? "Sunucu uyanıyor, Yenile'ye bas." : e.message);
-      } finally { clearTimeout(t); }
+    async function openAdmin(){switchTab("admin",null);await loadAdmin();}
+    async function loadAdmin(){
+      try{
+        const q=encodeURIComponent(document.getElementById("admSearch").value||"");
+        const d=await api(`/api/admin/overview?q=${q}`);
+        document.getElementById("admUsers").textContent=d.users_count;
+        document.getElementById("admTotDep").textContent=`$${d.total_deposited}`;
+        document.getElementById("admTotBal").textContent=Math.floor(d.total_balance);
+        document.getElementById("admMult").value=d.settings.festival_mult;
+        document.getElementById("admDeps").innerHTML=d.deposits.length?d.deposits.map(x=>`<div class="tx">#${x.id} • ${x.tg_id} • <b>${x.usdt_amount} USDT</b><br><span class="muted">${x.txid}</span><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="adminAct('approve_dep',${x.id})">Onayla</button><button style="background:#dc2626;" onclick="adminAct('reject_dep',${x.id})">Reddet</button></div></div>`).join(""):"Bekleyen yok.";
+        document.getElementById("admWds").innerHTML=d.withdrawals.length?d.withdrawals.map(x=>`<div class="tx">#${x.id} • ${x.tg_id} • <b>${x.usdt_amount} USDT</b><div style="display:flex;gap:6px;margin-top:6px;"><button onclick="adminAct('approve_w',${x.id})">Onayla</button><button style="background:#dc2626;" onclick="adminAct('reject_w',${x.id})">Reddet</button></div></div>`).join(""):"Bekleyen yok.";
+        document.getElementById("admUsersList").innerHTML=d.users.map(u=>`<div class="tx"><b>ID:${u.tg_id}</b> @${u.username||"-"} ${u.frozen?"<span class='err'>[DONUK]</span>":""}<br>DC:${Number(u.balance).toFixed(0)} • VIP:${u.vip_tickets} • Yatırım:$${u.total_deposited}<div style="display:flex;gap:4px;margin-top:5px;"><button onclick="userEdit(${u.tg_id},5000,0,0,'')">+5k DC</button><button onclick="userEdit(${u.tg_id},0,1,0,'')">+1 VIP</button><button onclick="userEdit(${u.tg_id},0,0,0,'legendary')">+Draco</button><button style="background:#475569;" onclick="toggleFreeze(${u.tg_id})">${u.frozen?"Aç":"Dondur"}</button></div></div>`).join("");
+      }catch(e){setStatus(e.message,true);}
     }
-
-    async function runAction(fn, okMsg, cb) {
-      if (busy) return;
-      busy = true;
-      updateControls();
-      setStatus("İşleniyor...");
-      try {
-        const res = await fn();
-        state = res;
-        if (cb) await cb(res);
-        render();
-        if (okMsg) setStatus(okMsg);
-      } catch (e) { setStatus(e.message || "Hata", true); }
-      finally { busy = false; updateControls(); }
+    async function adminAct(action,id){await api("/api/admin/action","POST",{action,id});setStatus("Tamamlandı.");await loadAdmin();}
+    async function userEdit(target_id,dc,vip,dep,dragon){await api("/api/admin/action","POST",{action:"user_edit",target_id,dc,vip,dep,dragon});setStatus("Üye güncellendi.");await loadAdmin();}
+    async function toggleFreeze(target_id){await api("/api/admin/action","POST",{action:"toggle_freeze",target_id});await loadAdmin();}
+    async function saveSettings(){await api("/api/admin/action","POST",{action:"settings",festival_active:true,bonus_active:true,festival_mult:Number(document.getElementById("admMult").value||1.25)});setStatus("Festival çarpanı güncellendi.");}
+    function updateControls(){
+      const now=Math.floor(Date.now()/1000),lc=Number(state.last_collect||0);
+      document.getElementById("claimCountdown").textContent=!lc?"Sunucu verisi bekleniyor":now-lc>=3600?`Hazır: ${Math.floor((now-lc)/3600)} saat`:`Kalan: ${fmt(3600-(now-lc))}`;
+      const rs=Math.max(0,86400-(now-Number(state.last_spin||0)));
+      document.getElementById("spinInfo").textContent=rs?`Sonraki: ${fmt(rs)}`:"Çevirmeye hazır!";
+      document.getElementById("spinBtn").disabled=busy||rs>0;
+      document.getElementById("vipSpinBtn").disabled=busy||Number(state.vip_tickets||0)<1;
+      document.getElementById("streakBtn").disabled=busy||(now-Number(state.last_streak||0)<86400);
+      document.getElementById("weeklyBtn").disabled=busy||Number(state.total_deposited||0)<100||Number(state.weekly_claimed||0)>0;
+      const o=state.owned||{},b=Number(state.balance||0);
+      document.querySelectorAll("#shop .dragon-card").forEach((c,i)=>{const d=DRAGONS[i];c.querySelector(".dragon-owned").textContent=`Sahip: x${Number(o[d.id]||0)}`;c.querySelector("button").disabled=busy||b<d.cost;});
     }
-
-    const syncState = (m = false) => runAction(() => api("/api/state"), m ? "Güncellendi." : "");
-    const buyDragon = id => runAction(() => api("/api/buy", "POST", { dragon_id: id }), "Ejderha şehre yerleşti!", () => spawnGain("Yeni Ejderha!"));
-
-    function claimHourly() {
-      runAction(() => api("/api/claim", "POST", {}), "Saatlik üretim toplandı!", n => {
-        if (n.claimed > 0) spawnGain(`+${n.claimed} DC`);
-      });
+    function render(){
+      document.getElementById("balance").textContent=`${Number(state.balance||0).toFixed(2)} DC`;
+      document.getElementById("hourly").textContent=`${Number(state.hourly||0).toFixed(2)} DC/saat`;
+      const bp=document.getElementById("boostPill");bp.style.display=state.boost_pct>0?"inline-block":"none";bp.textContent=`+%${state.boost_pct}`;
+      document.getElementById("adminOpenBtn").style.display=state.is_admin?"inline-block":"none";
+      document.getElementById("vipCount").textContent=Number(state.vip_tickets||0);
+      document.getElementById("depAddr").textContent=state.deposit_address||"TN6kwoyrf3KD8HRUP6ikZA92eSXpa4CpFR";
+      document.getElementById("festInfo").textContent=`Aktif çarpan: x${state.festival_mult}`;
+      document.getElementById("refLink").textContent=state.ref_link||"-";
+      document.getElementById("refCount").textContent=state.ref_count||0;
+      document.getElementById("refEarn").textContent=`$${Number(state.ref_earnings||0).toFixed(2)}`;
+      document.getElementById("myDep").textContent=`$${Number(state.total_deposited||0).toFixed(2)}`;
+      document.getElementById("streakRow").innerHTML=STREAK_VALS.map((v,i)=>`<div class="streak-day ${i<Number(state.streak_day||0)?"done":""}">G${i+1}<br>${v}</div>`).join("");
+      const o=state.owned||{},tot=Object.values(o).reduce((s,n)=>s+Number(n||0),0);
+      document.getElementById("dragonBadge").textContent=`Şehrinde ${tot} Ejderha var`;
+      document.getElementById("miniFlock").innerHTML=DRAGONS.filter(d=>Number(o[d.id]||0)>0).map(d=>`<span class="mini-pill">${d.name} x${o[d.id]}</span>`).join("");
+      const r=document.getElementById("islandResidents");r.innerHTML="";
+      DRAGONS.forEach(d=>{const c=Number(o[d.id]||0);if(!c)return;const w=document.createElement("div");w.className="resident";w.style.left=d.slot.left;w.style.top=d.slot.top;w.style.animationDelay=d.slot.delay;w.innerHTML=`${dragonSVG(d,d.slot.size)}<span class="res-badge">x${c}</span>`;w.onclick=()=>{w.classList.remove("jump");void w.offsetWidth;w.classList.add("jump");spawnGain(`+${(d.rate*c).toFixed(2)}/sa`);};r.appendChild(w);});
+      const s=document.getElementById("shop");
+      if(!s.children.length)s.innerHTML=DRAGONS.map(d=>`<div class="dragon-card"><span class="rarity-badge">${d.tag}</span>${dragonSVG(d,74)}<div style="font-weight:700;font-size:13px;">${d.name}</div><div class="muted">+${d.rate} DC/saat</div><div class="dragon-owned ok" style="font-size:11px;">Sahip: x0</div><button onclick="buyDragon('${d.id}')">${d.cost.toLocaleString("tr-TR")} DC</button></div>`).join("");
+      document.getElementById("deposits").innerHTML=(state.deposits||[]).length?state.deposits.map(x=>`<div class="tx">#${x.id} • ${x.usdt_amount} USDT • <b>${x.status}</b></div>`).join(""):`<p class="muted">Yatırım bildirimi yok.</p>`;
+      document.getElementById("withdrawals").innerHTML=(state.withdrawals||[]).length?state.withdrawals.map(x=>`<div class="tx">#${x.id} • ${x.dc_amount} DC • <b>${x.status}</b></div>`).join(""):`<p class="muted">Çekim talebi yok.</p>`;
+      updateControls();calcUsdt();
     }
-
-    function spinWheel() {
-      runAction(() => api("/api/spin", "POST", {}), "", async n => {
-        const idx = Number(n.spin_index || 0);
-        const sliceDeg = 360 / 6;
-        dailyRot += 1440 + (360 - (idx * sliceDeg + sliceDeg / 2)) - (dailyRot % 360);
-        document.getElementById("dailyWheel").style.transform = `rotate(${dailyRot}deg)`;
-        await new Promise(r => setTimeout(r, 4300));
-        document.getElementById("wheelResult").textContent = `Sonuç: ${n.spin_label}`;
-        spawnGain(n.spin_label);
-        setStatus(`Çark sonucu: ${n.spin_label}`);
-      });
-    }
-
-    function spinVip() {
-      runAction(() => api("/api/vip_spin", "POST", {}), "", async n => {
-        const idx = Number(n.vip_index || 0);
-        const sliceDeg = 360 / 7;
-        vipRot += 1800 + (360 - (idx * sliceDeg + sliceDeg / 2)) - (vipRot % 360);
-        document.getElementById("vipWheel").style.transform = `rotate(${vipRot}deg)`;
-        await new Promise(r => setTimeout(r, 4300));
-        document.getElementById("vipResult").textContent = `Kazandın: ${n.vip_reward}`;
-        spawnGain(n.vip_reward);
-        setStatus(`VIP Çark: ${n.vip_reward}`);
-      });
-    }
-
-    function copyDepositAddr() {
-      if (!state.deposit_address) return;
-      navigator.clipboard.writeText(state.deposit_address).then(() => setStatus("TRC20 adresi kopyalandı!")).catch(() => setStatus("Elle kopyala.", true));
-    }
-
-    function sendDeposit() {
-      const usdt = Number(document.getElementById("depUsdt").value || 0);
-      const txid = document.getElementById("depTxid").value.trim();
-      if (usdt < 1 || txid.length < 10) return setStatus("Geçerli tutar ve TXID gir.", true);
-      runAction(() => api("/api/deposit", "POST", { usdt_amount: usdt, txid }), "Yatırım bildirimi alındı.", () => {
-        document.getElementById("depUsdt").value = "";
-        document.getElementById("depTxid").value = "";
-      });
-    }
-
-    function calcUsdt() {
-      const dc = Math.max(0, Number(document.getElementById("dcAmount").value || 0));
-      document.getElementById("usdtOut").textContent = `${(dc / RATE).toFixed(2)} USDT`;
-    }
-
-    function validateTrc20() {
-      const a = document.getElementById("trc20").value.trim();
-      const ok = /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
-      const el = document.getElementById("addrMsg");
-      el.textContent = ok ? "Geçerli TRC20." : "Geçersiz TRC20.";
-      el.className = ok ? "ok" : "err";
-      return ok;
-    }
-
-    function requestWithdraw() {
-      const dc = Number(document.getElementById("dcAmount").value || 0);
-      const a = document.getElementById("trc20").value.trim();
-      if (!validateTrc20()) return setStatus("Geçerli TRC20 gir.", true);
-      if (dc < 1000) return setStatus("Min 1000 DC.", true);
-      runAction(() => api("/api/withdraw", "POST", { dc_amount: dc, trc20_address: a }), "Çekim talebi alındı.");
-    }
-
-    async function openAdmin() { switchTab("admin", null); await loadAdmin(); }
-    async function loadAdmin() {
-      try {
-        const d = await api("/api/admin/overview");
-        document.getElementById("admUsers").textContent = d.users_count;
-        document.getElementById("admTotDep").textContent = `$${d.total_deposited}`;
-        document.getElementById("admTotBal").textContent = Math.floor(d.total_balance);
-        document.getElementById("admDeps").innerHTML = d.deposits.length
-          ? d.deposits.map(x => `<div class="tx">#${x.id} • ID:${x.tg_id} • <b>${x.usdt_amount} USDT</b><br><span class="muted">${x.txid}</span><div style="display:flex;gap:6px;margin-top:6px;"><button type="button" onclick="adminAct('approve_dep',${x.id})">Onayla</button><button type="button" style="background:#dc2626;" onclick="adminAct('reject_dep',${x.id})">Reddet</button></div></div>`).join("")
-          : "Bekleyen yatırım yok.";
-        document.getElementById("admWds").innerHTML = d.withdrawals.length
-          ? d.withdrawals.map(x => `<div class="tx">#${x.id} • ID:${x.tg_id} • <b>${x.usdt_amount} USDT</b><br><span class="muted">${x.trc20_address}</span><div style="display:flex;gap:6px;margin-top:6px;"><button type="button" onclick="adminAct('approve_w',${x.id})">Onayla</button><button type="button" style="background:#dc2626;" onclick="adminAct('reject_w',${x.id})">Reddet</button></div></div>`).join("")
-          : "Bekleyen çekim yok.";
-      } catch (e) { setStatus(e.message, true); }
-    }
-    async function adminAct(action, id) {
-      try { await api("/api/admin/action", "POST", { action, id }); setStatus("İşlem tamam."); await loadAdmin(); }
-      catch (e) { setStatus(e.message, true); }
-    }
-    async function adminGive() {
-      const target_id = Number(document.getElementById("admTarget").value || 0);
-      const dc = Number(document.getElementById("admDc").value || 0);
-      const vip = Number(document.getElementById("admVip").value || 0);
-      const dep = Number(document.getElementById("admDep").value || 0);
-      if (!target_id) return setStatus("TG ID gir.", true);
-      try {
-        await api("/api/admin/action", "POST", { action: "give", target_id, dc, vip, dep });
-        setStatus("Tanımlandı.");
-        ["admDc", "admVip", "admDep"].forEach(id => { document.getElementById(id).value = ""; });
-        await loadAdmin();
-      } catch (e) { setStatus(e.message, true); }
-    }
-
-    function updateControls() {
-      const now = Math.floor(Date.now() / 1000);
-      const lc = Number(state.last_collect || 0);
-      document.getElementById("claimCountdown").textContent = !lc ? "Sunucu verisi bekleniyor" : now - lc >= 3600 ? `Hazır: ${Math.floor((now - lc) / 3600)} saat` : `Kalan: ${fmt(3600 - (now - lc))}`;
-      const rs = Math.max(0, 86400 - (now - Number(state.last_spin || 0)));
-      document.getElementById("spinInfo").textContent = rs ? `Sonraki çevirme: ${fmt(rs)}` : "Çevirmeye hazır!";
-      document.getElementById("spinBtn").disabled = busy || rs > 0;
-      document.getElementById("vipSpinBtn").disabled = busy || Number(state.vip_tickets || 0) < 1;
-      document.getElementById("claimBtn").disabled = busy;
-      const o = state.owned || {}, b = Number(state.balance || 0);
-      document.querySelectorAll("#shop .dragon-card").forEach((c, i) => {
-        const d = DRAGONS[i];
-        c.querySelector(".dragon-owned").textContent = `Sahip: x${Number(o[d.id] || 0)}`;
-        c.querySelector("button").disabled = busy || b < d.cost;
-      });
-    }
-
-    function render() {
-      document.getElementById("balance").textContent = `${Number(state.balance || 0).toFixed(2)} DC`;
-      document.getElementById("hourly").textContent = `${Number(state.hourly || 0).toFixed(2)} DC/saat`;
-      const bp = document.getElementById("boostPill");
-      bp.style.display = state.boost_pct > 0 ? "inline-block" : "none";
-      bp.textContent = `+%${state.boost_pct}`;
-      document.getElementById("adminOpenBtn").style.display = state.is_admin ? "inline-block" : "none";
-      document.getElementById("vipCount").textContent = Number(state.vip_tickets || 0);
-      document.getElementById("depAddr").textContent = state.deposit_address || "Ayarlanmadı";
-
-      const o = state.owned || {};
-      const tot = Object.values(o).reduce((s, n) => s + Number(n || 0), 0);
-      document.getElementById("dragonBadge").textContent = `Şehrinde ${tot} Ejderha var`;
-      document.getElementById("miniFlock").innerHTML = DRAGONS.filter(d => Number(o[d.id] || 0) > 0).map(d => `<span class="mini-pill">${d.name} x${o[d.id]}</span>`).join("");
-
-      const r = document.getElementById("islandResidents");
-      r.innerHTML = "";
-      DRAGONS.forEach(d => {
-        const c = Number(o[d.id] || 0);
-        if (!c) return;
-        const w = document.createElement("div");
-        w.className = "resident";
-        w.style.left = d.slot.left;
-        w.style.top = d.slot.top;
-        w.style.animationDelay = d.slot.delay;
-        w.innerHTML = `${dragonSVG(d, d.slot.size)}<span class="res-badge">x${c}</span>`;
-        w.onclick = () => {
-          w.classList.remove("jump"); void w.offsetWidth; w.classList.add("jump");
-          spawnGain(`+${(d.rate * c).toFixed(2)}/sa`);
-        };
-        r.appendChild(w);
-      });
-
-      const s = document.getElementById("shop");
-      if (!s.children.length) {
-        s.innerHTML = DRAGONS.map(d => `<div class="dragon-card ${d.id}"><span class="rarity-badge ${d.id}">${d.tag}</span>${dragonSVG(d, 74)}<div class="dragon-name">${d.name}</div><div class="dragon-meta">+${d.rate} DC/saat</div><div class="dragon-owned">Sahip: x0</div><button type="button" onclick="buyDragon('${d.id}')">${d.cost.toLocaleString("tr-TR")} DC</button></div>`).join("");
-      }
-
-      const dList = state.deposits || [];
-      document.getElementById("deposits").innerHTML = dList.length ? dList.map(x => `<div class="tx">#${x.id} • ${x.usdt_amount} USDT • <strong>${x.status}</strong></div>`).join("") : `<p class="muted">Yatırım bildirimi yok.</p>`;
-      const wList = state.withdrawals || [];
-      document.getElementById("withdrawals").innerHTML = wList.length ? wList.map(x => `<div class="tx">#${x.id} • ${x.dc_amount} DC (${x.usdt_amount} USDT) • <strong>${x.status}</strong></div>`).join("") : `<p class="muted">Çekim talebi yok.</p>`;
-
-      updateControls();
-      calcUsdt();
-    }
-
-    render();
-    setInterval(updateControls, 1000);
-    syncState(false);
+    render();setInterval(updateControls,1000);syncState(false);
   </script>
 </body>
 </html>
